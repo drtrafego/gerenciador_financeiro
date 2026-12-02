@@ -26,6 +26,7 @@ import {
 } from '@/lib/billing/schedule';
 import { getConfirmedKeys } from '@/lib/billing/confirmations';
 import { isFixedTerm } from '@/lib/contracts';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 // Três regras novas que este cron passou a obedecer:
 //
@@ -799,6 +800,10 @@ export async function GET(request: Request) {
           });
       }
     }
+  }
+
+  if (clientSent > 0 || sent > 0 || overdueSent > 0) {
+    invalidateAgentReadCache();
   }
 
   return NextResponse.json({

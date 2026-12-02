@@ -19,6 +19,7 @@ import {
 import { db } from '@/lib/db';
 import { reminders } from '@/lib/db/schema';
 import { and, eq } from 'drizzle-orm';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 const contractSchema = z.object({
   clientId: z.string().uuid(),
@@ -109,6 +110,7 @@ export async function createContractAction(formData: FormData): Promise<void> {
     throw err;
   }
   revalidatePath('/contracts');
+  invalidateAgentReadCache();
   redirect('/contracts');
 }
 
@@ -174,6 +176,7 @@ export async function updateContractAction(id: string, formData: FormData): Prom
   revalidatePath('/dashboard');
   revalidatePath('/cash-flow');
   revalidatePath('/');
+  invalidateAgentReadCache();
   redirect('/contracts');
 }
 
@@ -196,5 +199,6 @@ export async function deleteContractAction(
     return { error: 'Não foi possível excluir o contrato. Tente novamente em instantes ou contate o suporte.' };
   }
   revalidatePath('/contracts');
+  invalidateAgentReadCache();
   redirect('/contracts');
 }

@@ -1,6 +1,7 @@
 import { db } from '@/lib/db/drizzle';
 import { exchangeRates } from '@/lib/db/schema';
 import { fetchLatestRates } from '@/lib/currency/fetchRates';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
       arsBrl: String(rates.ARS_BRL),
       source: rates.source,
     });
+    invalidateAgentReadCache();
 
     return Response.json({
       success: true,

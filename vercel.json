@@ -12,7 +12,7 @@
     },
     {
       "path": "/api/cron/send-receipts",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 13 * * *"
     }
   ]
 }

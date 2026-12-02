@@ -6,6 +6,7 @@ import { getUser } from '@/lib/db/queries';
 import { unconfirmPayment, BillingNotFoundError, BillingValidationError } from '@/lib/billing/confirmations';
 import { confirmPaymentAndIssueReceipt, findAliveInvoiceNumber } from '@/lib/billing/receipts';
 import { sendReceiptForInvoice } from '@/lib/billing/sendReceipt';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 // Marcar como pago direto no fluxo de caixa, que é onde o dono confere dinheiro.
 // Antes isso só existia na aba de lembretes do WhatsApp, e o dashboard passou a
@@ -43,6 +44,7 @@ export async function markContractPaidAction(
     revalidatePath('/dashboard');
     revalidatePath('/reminders');
     revalidatePath('/invoices');
+    invalidateAgentReadCache();
 
     if (resultado.alreadyConfirmed) {
       return { ok: true, message: 'Este vencimento já estava confirmado como pago.' };
@@ -105,6 +107,7 @@ export async function undoContractPaymentAction(
     revalidatePath('/cash-flow');
     revalidatePath('/dashboard');
     revalidatePath('/reminders');
+    invalidateAgentReadCache();
 
     return {
       ok: true,

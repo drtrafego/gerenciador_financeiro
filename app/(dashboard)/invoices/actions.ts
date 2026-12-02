@@ -7,6 +7,7 @@ import { createInvoice, updateInvoice, deleteInvoice, markInvoicePaid, getInvoic
 import { sendReceiptEmail } from '@/lib/email/gmail';
 import { formatCurrency } from '@/lib/currency/format';
 import type { Currency } from '@/lib/currency/format';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 const invoiceSchema = z.object({
   clientId: z.string().uuid(),
@@ -62,6 +63,7 @@ export async function createInvoiceAction(formData: FormData): Promise<void> {
   }
   revalidatePath('/invoices');
   revalidatePath('/transactions');
+  invalidateAgentReadCache();
   redirect(`/invoices/${inv.id}`);
 }
 
@@ -85,6 +87,7 @@ export async function updateInvoiceAction(id: string, formData: FormData): Promi
   });
   revalidatePath('/invoices');
   revalidatePath(`/invoices/${id}`);
+  invalidateAgentReadCache();
   redirect(`/invoices/${id}`);
 }
 
@@ -96,6 +99,7 @@ export async function markInvoicePaidAction(id: string): Promise<void> {
   revalidatePath('/invoices');
   revalidatePath(`/invoices/${id}`);
   revalidatePath('/dashboard');
+  invalidateAgentReadCache();
 }
 
 export async function deleteInvoiceAction(id: string): Promise<void> {
@@ -104,6 +108,7 @@ export async function deleteInvoiceAction(id: string): Promise<void> {
   if (!user) throw new Error('Unauthenticated');
   await deleteInvoice(id);
   revalidatePath('/invoices');
+  invalidateAgentReadCache();
   redirect('/invoices');
 }
 

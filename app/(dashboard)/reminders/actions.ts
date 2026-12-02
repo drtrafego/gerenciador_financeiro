@@ -10,6 +10,7 @@ import { after } from 'next/server';
 import { unconfirmPayment, cancelPendingDunning } from '@/lib/billing/confirmations';
 import { confirmPaymentAndIssueReceipt } from '@/lib/billing/receipts';
 import { sendReceiptForInvoice } from '@/lib/billing/sendReceipt';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 // ── TEMPLATES ─────────────────────────────────
 
@@ -208,6 +209,7 @@ export async function confirmPaymentAction(contractId: string, dueDate: string, 
     revalidatePath('/cash-flow');
     revalidatePath('/dashboard');
     revalidatePath('/invoices');
+    invalidateAgentReadCache();
     return {
       ok: true as const,
       alreadyConfirmed,
@@ -239,6 +241,7 @@ export async function undoPaymentConfirmationAction(contractId: string, dueDate:
   try {
     const result = await unconfirmPayment({ contractId, dueDate });
     revalidatePath('/reminders');
+    invalidateAgentReadCache();
     return { ok: true as const, ...result };
   } catch (err) {
     console.error('[reminders] falha ao desfazer confirmação de pagamento', err);

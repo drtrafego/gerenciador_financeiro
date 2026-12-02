@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { setSetting, getUser } from '@/lib/db/queries';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 export async function updateSettingsAction(formData: FormData) {
   // TODO: filtrar por teamId quando o banco virar multi-tenant
@@ -19,4 +20,5 @@ export async function updateSettingsAction(formData: FormData) {
 
   revalidatePath('/settings');
   revalidatePath('/dashboard');
+  invalidateAgentReadCache();
 }

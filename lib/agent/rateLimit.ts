@@ -1,22 +1,41 @@
-import { sql } from 'drizzle-orm';
-import { db } from '@/lib/db';
-import { agentAuditLog } from '@/lib/db/schema';
-
 const DEFAULT_LIMIT_PER_MINUTE = 60;
+const WINDOW_MS = 60_000;
 
-// Conta quantas chamadas esse actor fez no último minuto (via agent_audit_log)
-// e compara com o limite configurado. true = excedeu, deve responder 429.
+const globalForRateLimit = globalThis as unknown as {
+  __agentRateLimitMap?: Map<string, number[]>;
+};
+
+const buckets = globalForRateLimit.__agentRateLimitMap ?? new Map<string, number[]>();
+if (!globalForRateLimit.__agentRateLimitMap) {
+  globalForRateLimit.__agentRateLimitMap = buckets;
+}
+
+// Janela deslizante em memória por ator (sem consultar o Neon a cada chamada:
+// consultar agent_audit_log no Postgres em toda requisição mantinha o compute
+// do Neon acordado 24/7 durante polling).
 export async function isRateLimited(actor: string): Promise<boolean> {
   const limit = Number(process.env.AGENT_RATE_LIMIT_PER_MINUTE ?? DEFAULT_LIMIT_PER_MINUTE);
   if (!Number.isFinite(limit) || limit <= 0) return false;
 
-  const [row] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(agentAuditLog)
-    .where(
-      sql`${agentAuditLog.actor} = ${actor} AND ${agentAuditLog.createdAt} > now() - interval '1 minute'`
-    );
+  const now = Date.now();
+  const cutoff = now - WINDOW_MS;
+  const recent = (buckets.get(actor) ?? []).filter((ts) => ts > cutoff);
 
-  const count = Number(row?.count ?? 0);
-  return count >= limit;
+  if (recent.length >= limit) {
+    buckets.set(actor, recent);
+    return true;
+  }
+
+  recent.push(now);
+  buckets.set(actor, recent);
+
+  if (buckets.size > 500) {
+    for (const [key, list] of buckets.entries()) {
+      const alive = list.filter((ts) => ts > cutoff);
+      if (alive.length === 0) buckets.delete(key);
+      else buckets.set(key, alive);
+    }
+  }
+
+  return false;
 }

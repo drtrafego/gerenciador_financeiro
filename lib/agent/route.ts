@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { ZodError } from 'zod';
 import { isValidAgentToken, getAgentActor } from './auth';
 import { logAgentCall } from './audit';
 import { isRateLimited } from './rateLimit';
+import {
+  AGENT_CACHE_TAG,
+  AGENT_READ_CACHE_TTL_SECONDS,
+  CACHEABLE_AGENT_GET_PATHS,
+  invalidateAgentReadCache,
+  isReadOnlyPollingActor,
+  todayBrtIso,
+} from './cache';
 import { AgentApiError, errorEnvelope } from './errors';
 import { getClientIp, isTrustedIp } from '@/lib/security/ipAllowlist';
 
@@ -119,29 +128,79 @@ export function withAgentAuth<TParams extends Record<string, string> = Record<st
     const params = routeContext?.params ? await routeContext.params : ({} as TParams);
 
     try {
-      const result = await handler({ request, actor, params });
-      await logAgentCall({
-        actor,
-        method,
-        endpoint,
-        resourceType: result.resourceType,
-        resourceId: result.resourceId,
-        requestBody: result.requestBody,
-        beforeData: result.beforeData,
-        afterData: result.afterData,
-        statusCode: result.status,
-        success: result.status < 400,
-        ip,
-        userAgent,
-        durationMs: Date.now() - start,
-      });
+      const canUseCache =
+        method === 'GET' &&
+        CACHEABLE_AGENT_GET_PATHS.has(endpoint) &&
+        !url.searchParams.has('fresh');
+
+      let cacheHit = false;
+      let result: AgentHandlerResult;
+
+      if (canUseCache) {
+        cacheHit = true;
+        const cachedRunner = unstable_cache(
+          async () => {
+            cacheHit = false;
+            const fresh = await handler({ request, actor, params });
+            if (fresh.rawResponse) {
+              throw new Error('rawResponse não suportado em cache de leitura');
+            }
+            return {
+              status: fresh.status,
+              body: fresh.body,
+              resourceType: fresh.resourceType,
+              resourceId: fresh.resourceId,
+            };
+          },
+          ['agent-api-v1', endpoint, url.search, todayBrtIso()],
+          {
+            revalidate: AGENT_READ_CACHE_TTL_SECONDS,
+            tags: [AGENT_CACHE_TAG],
+          }
+        );
+        result = await cachedRunner();
+      } else {
+        result = await handler({ request, actor, params });
+      }
+
+      if (method !== 'GET' && result.status < 400) {
+        invalidateAgentReadCache();
+      }
+
+      // Leituras atendidas do cache ou vindas de polling readonly não gravam em
+      // agent_audit_log para não acordar o Neon nem inflar a tabela com polling.
+      const skipAudit =
+        method === 'GET' &&
+        result.status < 400 &&
+        (cacheHit || isReadOnlyPollingActor(actor));
+
+      if (!skipAudit) {
+        await logAgentCall({
+          actor,
+          method,
+          endpoint,
+          resourceType: result.resourceType,
+          resourceId: result.resourceId,
+          requestBody: result.requestBody,
+          beforeData: result.beforeData,
+          afterData: result.afterData,
+          statusCode: result.status,
+          success: result.status < 400,
+          ip,
+          userAgent,
+          durationMs: Date.now() - start,
+        });
+      }
       if (result.rawResponse) {
         return new NextResponse(result.rawResponse.body, {
           status: result.status,
           headers: result.rawResponse.headers,
         });
       }
-      return NextResponse.json(result.body, { status: result.status });
+      return NextResponse.json(result.body, {
+        status: result.status,
+        headers: canUseCache ? { 'X-Agent-Cache': cacheHit ? 'HIT' : 'MISS' } : undefined,
+      });
     } catch (err) {
       if (err instanceof AgentApiError) {
         await logAgentCall({

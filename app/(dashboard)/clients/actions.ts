@@ -8,6 +8,7 @@ import { db } from '@/lib/db';
 import { contracts, reminders } from '@/lib/db/schema';
 import { and, eq, sql } from 'drizzle-orm';
 import { CLIENT_SOURCE_CODES } from '@/lib/clientSources';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 const clientSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
@@ -40,6 +41,7 @@ export async function createClientAction(formData: FormData): Promise<void> {
   });
 
   revalidatePath('/clients');
+  invalidateAgentReadCache();
   redirect(`/contracts/new?clientId=${newClient.id}`);
 }
 
@@ -81,6 +83,7 @@ export async function updateClientAction(id: string, formData: FormData): Promis
   revalidatePath('/dashboard');
   revalidatePath('/cash-flow');
   revalidatePath('/');
+  invalidateAgentReadCache();
   redirect(`/clients/${id}`);
 }
 
@@ -101,5 +104,6 @@ export async function deleteClientAction(id: string): Promise<{ error: string } 
 
   await deleteClient(id);
   revalidatePath('/clients');
+  invalidateAgentReadCache();
   redirect('/clients');
 }

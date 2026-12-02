@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPendingReceipts } from '@/lib/billing/receipts';
 import { sendReceiptForInvoice } from '@/lib/billing/sendReceipt';
+import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 // Rede de segurança do envio de recibo.
 //
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
     if (ok) enviados++;
     else falhas++;
   }
+  if (enviados > 0 || falhas > 0) invalidateAgentReadCache();
 
   return NextResponse.json({ ok: true, processados: pendentes.length, enviados, falhas });
 }
