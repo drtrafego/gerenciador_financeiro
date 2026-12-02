@@ -57,7 +57,7 @@ function zodMessage(err: ZodError): string {
 export function withAgentAuth<TParams extends Record<string, string> = Record<string, string>>(
   handler: Handler<TParams>
 ) {
-  return async function routeHandler(request: Request, routeContext?: RouteContext<TParams>) {
+  return async function routeHandler(request: Request, routeContext: RouteContext<TParams>) {
     const start = Date.now();
     const url = new URL(request.url);
     const endpoint = url.pathname;
@@ -138,10 +138,14 @@ export function withAgentAuth<TParams extends Record<string, string> = Record<st
 
       if (canUseCache) {
         cacheHit = true;
+        const urlHref = url.href;
         const cachedRunner = unstable_cache(
-          async () => {
+          async (href: string) => {
             cacheHit = false;
-            const fresh = await handler({ request, actor, params });
+            // Cria Request padrão fora do escopo rastreado do Next.js para que
+            // `request.url` não dispare erro de dado dinâmico dentro de unstable_cache.
+            const staticReq = new Request(href, { method: 'GET' });
+            const fresh = await handler({ request: staticReq, actor, params });
             if (fresh.rawResponse) {
               throw new Error('rawResponse não suportado em cache de leitura');
             }
@@ -158,7 +162,7 @@ export function withAgentAuth<TParams extends Record<string, string> = Record<st
             tags: [AGENT_CACHE_TAG],
           }
         );
-        result = await cachedRunner();
+        result = await cachedRunner(urlHref);
       } else {
         result = await handler({ request, actor, params });
       }
