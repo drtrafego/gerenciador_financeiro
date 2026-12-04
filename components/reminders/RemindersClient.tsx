@@ -164,6 +164,41 @@ function BillingCycleCard({ cycle, onConfirm, onUndo, busy }: {
         </span>
       </div>
 
+      {/* Timeline visual das 3 etapas do ciclo */}
+      <div className="grid grid-cols-3 gap-2 pt-1 pb-2 border-b border-zinc-800/70">
+        {CYCLE_STAGES.map(({ stage, label }, idx) => {
+          const row = cycle.reminders.find((r) => r.stage === stage);
+          const sendDate = sendDateFor(cycle.dueDate, stage);
+          const isSent = row?.status === "sent";
+          const isFailed = row?.status === "failed";
+          const isUpcoming = !confirmado && !isSent && !isFailed && row?.status !== "cancelled" && sendDate >= todayIso;
+          const dotColor = isSent || confirmado
+            ? "bg-emerald-400"
+            : isFailed
+            ? "bg-rose-400"
+            : isUpcoming
+            ? "bg-amber-400"
+            : "bg-zinc-600";
+          const shortStage = stage === "due" ? "Vencimento" : stage === "overdue_d2" ? "D+2" : "D+5";
+          return (
+            <div key={stage} className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
+                <span className="text-[11px] font-medium text-zinc-300 truncate">
+                  {shortStage}
+                </span>
+                {idx < CYCLE_STAGES.length - 1 && (
+                  <span className="flex-1 h-px bg-zinc-800" />
+                )}
+              </div>
+              <span className="text-[10px] font-mono text-zinc-500 pl-3.5">
+                {formatIsoBr(sendDate)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
       <ul className="space-y-1.5">
         {CYCLE_STAGES.map(({ stage, label }) => {
           const row = cycle.reminders.find((r) => r.stage === stage);
@@ -741,16 +776,23 @@ export default function RemindersClient({ reminders, templates, clients, alertPh
             {pendingCount} pendente(s) · {sentCount} enviado(s)
           </p>
         </div>
-        <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
+        <button
+          type="button"
+          onClick={() => setTab("connection")}
+          title="Abrir aba de conexão WhatsApp"
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-opacity hover:opacity-85 ${
             wppStatus?.connected
               ? "bg-green-500/10 text-green-400 border-green-500/20"
               : "bg-red-500/10 text-red-400 border-red-500/20"
           }`}
         >
-          {wppStatus?.connected ? <Wifi size={12} /> : <WifiOff size={12} />}
+          {wppStatus?.connected ? (
+            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+          ) : (
+            <WifiOff size={12} />
+          )}
           {wppStatus?.connected ? "WhatsApp Conectado" : "WhatsApp Desconectado"}
-        </div>
+        </button>
       </div>
 
       {/* Tabs */}

@@ -26,7 +26,7 @@ import {
 import { stackServerApp } from '@/stack/server';
 import type { User } from './schema';
 import { notTestClient } from './filters';
-import { contractAmountFor, isContractEarning, isFixedTerm } from '@/lib/contracts';
+import { contractAmountFor, hasSteppedPricing, isContractEarning, isFixedTerm } from '@/lib/contracts';
 import { convertAmount, safeRates } from '@/lib/currency/format';
 import type { Currency, RatesMap } from '@/lib/currency/format';
 import { addDaysIso, previousPeriod, todayBrt } from '@/lib/period';
@@ -758,7 +758,7 @@ export async function getDashboardData(from: string, to: string) {
     // senão o passado inteiro muda de forma toda vez que o dólar mexe hoje.
     db.select().from(exchangeRates).orderBy(desc(exchangeRates.fetchedAt)).limit(500),
     db.select().from(systemSettings).where(eq(systemSettings.key, 'display_currency')),
-    db.select(getTableColumns(invoices))
+    db.select({ ...getTableColumns(invoices), clientName: clients.name })
       .from(invoices)
       .leftJoin(clients, eq(invoices.clientId, clients.id))
       .where(notTestClient)
@@ -766,7 +766,7 @@ export async function getDashboardData(from: string, to: string) {
     // Em atraso é DERIVADO do vencimento, não do status digitado à mão. Antes só
     // aparecia aqui a fatura que alguém tinha marcado como "overdue" no painel,
     // então uma fatura vencida há semanas continuava contando como em dia.
-    db.select(getTableColumns(invoices))
+    db.select({ ...getTableColumns(invoices), clientName: clients.name })
       .from(invoices)
       .leftJoin(clients, eq(invoices.clientId, clients.id))
       .where(and(
@@ -774,13 +774,18 @@ export async function getDashboardData(from: string, to: string) {
         lt(invoices.dueDate, today),
         notTestClient
       )),
-    db.select(getTableColumns(invoices))
+    db.select({ ...getTableColumns(invoices), clientName: clients.name })
       .from(invoices)
       .leftJoin(clients, eq(invoices.clientId, clients.id))
       .where(and(eq(invoices.status, 'sent'), sql`due_date BETWEEN ${today} AND ${in7days}`, notTestClient)),
     // Todos os contratos para calcular receita mensal
     db.select({
+      id: contracts.id,
       clientId: contracts.clientId,
+      clientName: clients.name,
+      name: contracts.name,
+      type: contracts.type,
+      autoRenew: contracts.autoRenew,
       fixedAmount: contracts.fixedAmount,
       pricingSchedule: contracts.pricingSchedule,
       currency: contracts.currency,
@@ -953,31 +958,51 @@ export async function getDashboardData(from: string, to: string) {
     let toReceive = 0;
     let expense = 0;
     const incomeBySource = new Map<string, number>();
+    const dailyMap = new Map<string, { received: number; toReceive: number; expense: number }>();
+
+    const touchDay = (dateStr: string) => {
+      let dEntry = dailyMap.get(dateStr);
+      if (!dEntry) {
+        dEntry = { received: 0, toReceive: 0, expense: 0 };
+        dailyMap.set(dateStr, dEntry);
+      }
+      return dEntry;
+    };
 
     const addIncome = (
       amount: string | null,
       currency: string | null,
       source: string | null | undefined,
-      pago: boolean
+      pago: boolean,
+      dateStr: string
     ) => {
       const amt = parseFloat(amount ?? '0');
       const cur = (currency ?? 'BRL') as Currency;
-      if (pago) received += convertAmount(amt, cur, displayCurrency, rate);
-      else toReceive += convertAmount(amt, cur, displayCurrency, rate);
+      const inDisplay = convertAmount(amt, cur, displayCurrency, rate);
+      const dayBucket = touchDay(dateStr);
+      if (pago) {
+        received += inDisplay;
+        dayBucket.received += inDisplay;
+      } else {
+        toReceive += inDisplay;
+        dayBucket.toReceive += inDisplay;
+      }
       // A tabela por origem soma tudo do período, pago ou não, e converte de BRL
       // para a moeda de exibição na hora de montar a linha.
       const k = source ?? 'none';
       incomeBySource.set(k, (incomeBySource.get(k) ?? 0) + convertAmount(amt, cur, 'BRL', rate));
     };
 
-    const addExpense = (amount: string | null, currency: string | null) => {
-      expense += convertAmount(parseFloat(amount ?? '0'), (currency ?? 'BRL') as Currency, displayCurrency, rate);
+    const addExpense = (amount: string | null, currency: string | null, dateStr: string) => {
+      const inDisplay = convertAmount(parseFloat(amount ?? '0'), (currency ?? 'BRL') as Currency, displayCurrency, rate);
+      expense += inDisplay;
+      touchDay(dateStr).expense += inDisplay;
     };
 
     for (const t of periodRealTx) {
       if (t.date < pFrom || t.date > pTo) continue;
-      if (t.type === 'income') addIncome(t.amount, t.currency, t.source, t.date <= today);
-      else if (t.type === 'expense') addExpense(t.amount, t.currency);
+      if (t.type === 'income') addIncome(t.amount, t.currency, t.source, t.date <= today, t.date);
+      else if (t.type === 'expense') addExpense(t.amount, t.currency, t.date);
     }
 
     for (const t of periodRecurringPast) {
@@ -989,8 +1014,8 @@ export async function getDashboardData(from: string, to: string) {
         const dateStr = dayInMonth(m, originalDay);
         if (dateStr < pFrom || dateStr > pTo) continue;
         if (t.recurringEndsAt && dateStr > t.recurringEndsAt) continue;
-        if (t.type === 'income') addIncome(t.amount, t.currency, t.source, dateStr <= today);
-        else if (t.type === 'expense') addExpense(t.amount, t.currency);
+        if (t.type === 'income') addIncome(t.amount, t.currency, t.source, dateStr <= today, dateStr);
+        else if (t.type === 'expense') addExpense(t.amount, t.currency, dateStr);
       }
     }
 
@@ -1002,11 +1027,11 @@ export async function getDashboardData(from: string, to: string) {
         const isConfirmed = confirmedKeys.has(`${c.id}|${dateStr}`);
         // Contrato pausado ou cancelado não gera projeção futura "a receber"
         if (c.status !== 'active' && !isConfirmed) continue;
-        addIncome(contractAmountFor(c, dateStr), c.currency, c.source, isConfirmed);
+        addIncome(contractAmountFor(c, dateStr), c.currency, c.source, isConfirmed, dateStr);
       }
     }
 
-    return { received, toReceive, expense, incomeBySource };
+    return { received, toReceive, expense, incomeBySource, dailyMap };
   }
 
   const atual = totalsFor(from, to);
@@ -1209,6 +1234,7 @@ export async function getDashboardData(from: string, to: string) {
 
     chartData.push({
       month: label,
+      monthKey: key,
       income: monthIncome,
       expense: monthExpenseTotal,
       mrr: monthMrr,
@@ -1306,6 +1332,64 @@ export async function getDashboardData(from: string, to: string) {
   );
   const overdueClients = new Set(overdueInvoices.map((i) => i.clientId).filter(Boolean)).size;
 
+  // Pulso diário do período para o Hero Bento (até ~31 barras)
+  const dailyEntries: { date: string; label: string; received: number; toReceive: number; expense: number; net: number }[] = [];
+  {
+    const startMs = new Date(from + 'T12:00:00').getTime();
+    const endMs = new Date(to + 'T12:00:00').getTime();
+    const dayMs = 24 * 3600 * 1000;
+    const totalDays = Math.max(1, Math.round((endMs - startMs) / dayMs) + 1);
+    const rawDays: { date: string; label: string; received: number; toReceive: number; expense: number; net: number }[] = [];
+    for (let i = 0; i < totalDays && i < 400; i++) {
+      const iso = new Date(startMs + i * dayMs).toISOString().slice(0, 10);
+      const bucket = atual.dailyMap.get(iso) ?? { received: 0, toReceive: 0, expense: 0 };
+      const [, mm, dd] = iso.split('-');
+      rawDays.push({
+        date: iso,
+        label: `${dd}/${mm}`,
+        received: bucket.received,
+        toReceive: bucket.toReceive,
+        expense: bucket.expense,
+        net: bucket.received - bucket.expense,
+      });
+    }
+    if (rawDays.length <= 31) {
+      dailyEntries.push(...rawDays);
+    } else {
+      const bucketSize = Math.ceil(rawDays.length / 30);
+      for (let i = 0; i < rawDays.length; i += bucketSize) {
+        const slice = rawDays.slice(i, i + bucketSize);
+        const receivedSum = slice.reduce((s, d) => s + d.received, 0);
+        const toReceiveSum = slice.reduce((s, d) => s + d.toReceive, 0);
+        const expenseSum = slice.reduce((s, d) => s + d.expense, 0);
+        dailyEntries.push({
+          date: slice[0]!.date,
+          label: `${slice[0]!.label}–${slice[slice.length - 1]!.label}`,
+          received: receivedSum,
+          toReceive: toReceiveSum,
+          expense: expenseSum,
+          net: receivedSum - expenseSum,
+        });
+      }
+    }
+  }
+
+  const steppedActiveCount = contractsActiveOn(mrrRefDate).filter((c) => hasSteppedPricing(c)).length;
+
+  const in30days = addDaysIso(today, 30);
+  const expiringContracts = allContracts
+    .filter((c) => c.status === 'active' && c.endDate != null && c.endDate >= today && c.endDate <= in30days)
+    .map((c) => ({
+      id: c.id,
+      clientName: c.clientName ?? 'Cliente',
+      name: c.name,
+      endDate: c.endDate!,
+      autoRenew: c.autoRenew ?? true,
+      amount: contractAmountFor(c, today),
+      currency: c.currency ?? 'BRL',
+    }))
+    .sort((a, b) => a.endDate.localeCompare(b.endDate));
+
   return {
     periodIncome,
     periodReceived,
@@ -1330,6 +1414,9 @@ export async function getDashboardData(from: string, to: string) {
     overdueAmount,
     contratosNovos,
     contratosEncerrados,
+    steppedActiveCount,
+    expiringContracts,
+    dailyPulse: dailyEntries,
     rate,
     displayCurrency,
     recentInvoices,
