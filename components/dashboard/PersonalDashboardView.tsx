@@ -307,12 +307,19 @@ export default function PersonalDashboardView({
   const [showManualModal, setShowManualModal] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
-  // Sincroniza estado se initialTransactions mudar via SSR
+  // Sincroniza estado se initialTransactions ou initialCategories mudarem via SSR
   useEffect(() => {
     if (initialTransactions && initialTransactions.length > 0) {
       setTransactions((prev) => deduplicateTransactions([...initialTransactions, ...prev]));
     }
   }, [initialTransactions]);
+
+  useEffect(() => {
+    if (initialCategories && initialCategories.length > 0) {
+      setCategories(initialCategories);
+      localStorage.setItem('personal_custom_categories', JSON.stringify(initialCategories));
+    }
+  }, [initialCategories]);
 
   // Modo do gráfico de evolução: 'total' (Consolidado), 'stacked' (Empilhado), 'split' (Separado Amanda vs Gastão)
   const [chartMode, setChartMode] = useState<'total' | 'stacked' | 'split'>('total');
@@ -396,6 +403,10 @@ export default function PersonalDashboardView({
 
             setTransactions(finalDeduped);
             localStorage.setItem('user_personal_transactions', JSON.stringify(finalDeduped));
+            if (Array.isArray(json.categories) && json.categories.length > 0) {
+              setCategories(json.categories);
+              localStorage.setItem('personal_custom_categories', JSON.stringify(json.categories));
+            }
             setLastSyncTime(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
 
             // Sincroniza membros
