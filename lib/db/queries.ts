@@ -26,7 +26,7 @@ import {
 import { stackServerApp } from '@/stack/server';
 import type { User } from './schema';
 import { notTestClient } from './filters';
-import { isContractEarning, isFixedTerm } from '@/lib/contracts';
+import { contractAmountFor, isContractEarning, isFixedTerm } from '@/lib/contracts';
 import { convertAmount, safeRates } from '@/lib/currency/format';
 import type { Currency, RatesMap } from '@/lib/currency/format';
 import { addDaysIso, previousPeriod, todayBrt } from '@/lib/period';
@@ -636,7 +636,7 @@ export async function getBillingCycles({ days = 60 }: { days?: number } = {}) {
         key,
         contractId: row.contract.id,
         contractName: row.contract.name,
-        amount: row.contract.fixedAmount,
+        amount: contractAmountFor(row.contract, row.reminder.triggerDate),
         clientId: row.clientId,
         clientName: row.clientName,
         clientPhone: row.clientPhone,
@@ -782,6 +782,7 @@ export async function getDashboardData(from: string, to: string) {
     db.select({
       clientId: contracts.clientId,
       fixedAmount: contracts.fixedAmount,
+      pricingSchedule: contracts.pricingSchedule,
       currency: contracts.currency,
       startDate: contracts.startDate,
       endDate: contracts.endDate,
@@ -812,7 +813,17 @@ export async function getDashboardData(from: string, to: string) {
         notTestClient
       )),
     // Origem do cliente: MRR (contratos ativos por canal; finalizados filtrados em JS)
-    db.select({ source: clients.source, fixedAmount: contracts.fixedAmount, currency: contracts.currency, endDate: contracts.endDate, type: contracts.type, autoRenew: contracts.autoRenew })
+    db.select({
+      source: clients.source,
+      fixedAmount: contracts.fixedAmount,
+      pricingSchedule: contracts.pricingSchedule,
+      billingDay: contracts.billingDay,
+      startDate: contracts.startDate,
+      currency: contracts.currency,
+      endDate: contracts.endDate,
+      type: contracts.type,
+      autoRenew: contracts.autoRenew,
+    })
       .from(contracts)
       .innerJoin(clients, eq(contracts.clientId, clients.id))
       .where(and(eq(contracts.status, 'active'), notTestClient)),
@@ -825,6 +836,8 @@ export async function getDashboardData(from: string, to: string) {
     db.select({
       source: clients.source,
       fixedAmount: contracts.fixedAmount,
+      pricingSchedule: contracts.pricingSchedule,
+      billingDay: contracts.billingDay,
       currency: contracts.currency,
       startDate: contracts.startDate,
       endDate: contracts.endDate,
@@ -856,7 +869,7 @@ export async function getDashboardData(from: string, to: string) {
         or(isNull(transactions.recurringEndsAt), gte(transactions.recurringEndsAt, prev.from)),
         notTestClient
       )),
-    db.select({ id: contracts.id, fixedAmount: contracts.fixedAmount, currency: contracts.currency, billingDay: contracts.billingDay, startDate: contracts.startDate, endDate: contracts.endDate, status: contracts.status, source: clients.source })
+    db.select({ id: contracts.id, fixedAmount: contracts.fixedAmount, pricingSchedule: contracts.pricingSchedule, currency: contracts.currency, billingDay: contracts.billingDay, startDate: contracts.startDate, endDate: contracts.endDate, status: contracts.status, source: clients.source })
       .from(contracts)
       .leftJoin(clients, eq(contracts.clientId, clients.id))
       .where(and(
@@ -989,7 +1002,7 @@ export async function getDashboardData(from: string, to: string) {
         const isConfirmed = confirmedKeys.has(`${c.id}|${dateStr}`);
         // Contrato pausado ou cancelado não gera projeção futura "a receber"
         if (c.status !== 'active' && !isConfirmed) continue;
-        addIncome(c.fixedAmount, c.currency, c.source, isConfirmed);
+        addIncome(contractAmountFor(c, dateStr), c.currency, c.source, isConfirmed);
       }
     }
 
@@ -1024,7 +1037,8 @@ export async function getDashboardData(from: string, to: string) {
 
   const mrrOn = (refDate: string) =>
     contractsActiveOn(refDate).reduce(
-      (sum, c) => sum + convertAmount(parseFloat(c.fixedAmount ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', rate),
+      (sum, c) =>
+        sum + convertAmount(parseFloat(contractAmountFor(c, refDate) ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', rate),
       0
     );
 
@@ -1132,7 +1146,7 @@ export async function getDashboardData(from: string, to: string) {
     for (const c of nonCancelledContracts) {
       const dueDate = dayInMonth(d, c.billingDay ?? 5);
       if (dueDate >= monthStartStr && dueDate <= monthEndStr && dueDate >= c.startDate && (c.endDate == null || dueDate <= c.endDate)) {
-        monthIncome += convertAmount(parseFloat(c.fixedAmount ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', monthRate);
+        monthIncome += convertAmount(parseFloat(contractAmountFor(c, dueDate) ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', monthRate);
       }
     }
 
@@ -1153,7 +1167,8 @@ export async function getDashboardData(from: string, to: string) {
         ? c.startDate <= today && (c.endDate == null || c.endDate >= today)
         : c.startDate <= monthEndStr && (c.endDate == null || c.endDate >= monthStartStr);
       if (vigente) {
-        monthMrr += convertAmount(parseFloat(c.fixedAmount ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', monthRate);
+        const refDate = mesCorrente ? today : monthStartStr;
+        monthMrr += convertAmount(parseFloat(contractAmountFor(c, refDate) ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', monthRate);
       }
     }
 
@@ -1216,7 +1231,12 @@ export async function getDashboardData(from: string, to: string) {
   for (const r of sourceContracts) {
     if (!isContractEarning('active', r.endDate, isFixedTerm(r.type, r.autoRenew))) continue; // pula contratos finalizados
     const key = r.source ?? 'none';
-    ensureSource(key).mrr += convertAmount(parseFloat(r.fixedAmount ?? '0'), (r.currency ?? 'BRL') as Currency, 'BRL', rate);
+    ensureSource(key).mrr += convertAmount(
+      parseFloat(contractAmountFor(r, mrrRefDate) ?? '0'),
+      (r.currency ?? 'BRL') as Currency,
+      'BRL',
+      rate
+    );
   }
   // "total" = entradas do período por canal (contratos + avulsos), já no displayCurrency
   for (const [src, val] of incomeBySource) {
@@ -1253,7 +1273,13 @@ export async function getDashboardData(from: string, to: string) {
       const start = new Date(c.startDate + 'T12:00:00');
       const end = c.endDate ? new Date(c.endDate + 'T12:00:00') : null;
       if (start <= monthEnd && (end === null || end >= monthStart)) {
-        const amount = convertAmount(parseFloat(c.fixedAmount ?? '0'), (c.currency ?? 'BRL') as Currency, 'BRL', rate);
+        const monthRefStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+        const amount = convertAmount(
+          parseFloat(contractAmountFor(c, monthRefStr) ?? '0'),
+          (c.currency ?? 'BRL') as Currency,
+          'BRL',
+          rate
+        );
         const key = sourceLabel(c.source);
         row[key] = (Number(row[key]) || 0) + amount;
       }
@@ -1360,6 +1386,7 @@ export async function getCashFlowData(from: string, to: string) {
       .select({
         id: contracts.id,
         fixedAmount: contracts.fixedAmount,
+        pricingSchedule: contracts.pricingSchedule,
         currency: contracts.currency,
         billingDay: contracts.billingDay,
         startDate: contracts.startDate,
@@ -1430,7 +1457,7 @@ export async function getCashFlowData(from: string, to: string) {
           type: 'income' as const,
           category: 'Contrato',
           description: c.clientName ? `Honorário — ${c.clientName}` : c.description ?? 'Contrato mensal',
-          amount: c.fixedAmount ?? '0',
+          amount: contractAmountFor(c, dateStr),
           currency: c.currency ?? 'BRL',
           date: dateStr,
           isContract: true as const,

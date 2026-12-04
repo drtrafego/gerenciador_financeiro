@@ -1,5 +1,6 @@
 import { getClients } from '@/lib/db/queries';
 import { createContractAction } from '../actions';
+import PricingScheduleFields from '@/components/contracts/PricingScheduleFields';
 
 export default async function NewContractPage({
   searchParams,
@@ -81,15 +82,7 @@ export default async function NewContractPage({
               </select>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1.5">Valor Fixo *</label>
-              <input
-                name="fixedAmount"
-                required
-                placeholder="0,00"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+            <PricingScheduleFields />
 
             <div>
               <label className="block text-sm font-medium text-zinc-300 mb-1.5">

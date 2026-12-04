@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import { createInvoiceAction } from "@/app/(dashboard)/invoices/actions";
+import { contractAmountFor, type PricingStep } from "@/lib/contracts";
 
 interface ContractOption {
   id: string;
   name: string | null;
   type: string;
   fixedAmount: string;
+  startDate: string;
+  billingDay: number;
+  pricingSchedule: PricingStep[] | null;
   currency: string;
   clientId: string | null;
   clientName: string | null;
@@ -58,6 +62,7 @@ export default function NewInvoiceForm({
   const [transactionId, setTransactionId] = useState("");
   const [selectedClientId, setSelectedClientId] = useState(defaultClientId ?? "");
   const [description, setDescription] = useState("");
+  const [dueDate, setDueDate] = useState(defaultDue);
 
   function handleContractChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const id = e.target.value;
@@ -66,9 +71,19 @@ export default function NewInvoiceForm({
     setTransactionId("");
     const c = contracts.find((c) => c.id === id);
     if (!c) return;
-    setAmount(parseFloat(c.fixedAmount).toFixed(2).replace(".", ","));
+    const amt = contractAmountFor(c, dueDate);
+    setAmount(parseFloat(amt).toFixed(2).replace(".", ","));
     setCurrency(c.currency);
     if (c.clientId) setSelectedClientId(c.clientId);
+  }
+
+  function handleDueDateChange(newDue: string) {
+    setDueDate(newDue);
+    if (!contractId || !newDue) return;
+    const c = contracts.find((c) => c.id === contractId);
+    if (!c) return;
+    const amt = contractAmountFor(c, newDue);
+    setAmount(parseFloat(amt).toFixed(2).replace(".", ","));
   }
 
   function handleAvulsaChange(e: React.ChangeEvent<HTMLSelectElement>) {
@@ -194,7 +209,14 @@ export default function NewInvoiceForm({
 
           <div className="sm:col-span-2">
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Data de vencimento *</label>
-            <input name="dueDate" type="date" required defaultValue={defaultDue} className={inputClass} />
+            <input
+              name="dueDate"
+              type="date"
+              required
+              value={dueDate}
+              onChange={(e) => handleDueDateChange(e.target.value)}
+              className={inputClass}
+            />
           </div>
 
           <div className="sm:col-span-2">

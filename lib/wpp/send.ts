@@ -11,6 +11,7 @@ import {
   getPostponedReason,
   type PostponeReason,
 } from '@/lib/billing/schedule';
+import { contractAmountFor } from '@/lib/contracts';
 
 const WPP_URL = process.env.WPP_SERVICE_URL ?? '';
 const WPP_KEY = process.env.WPP_API_KEY ?? '';
@@ -360,12 +361,12 @@ export function buildAutomaticBillingMessage({
 }: {
   reminder: Pick<Reminder, 'triggerDate' | 'stage'>;
   client: Pick<Client, 'contactName' | 'name'> | null;
-  contract: Pick<Contract, 'name' | 'fixedAmount' | 'startDate' | 'billingDay'> | null;
+  contract: Pick<Contract, 'name' | 'fixedAmount' | 'startDate' | 'billingDay' | 'pricingSchedule'> | null;
 }): string | null {
   const stage = reminder.stage as ReminderStage;
   if (!contract) return null;
 
-  const valor = formatBRL(contract.fixedAmount);
+  const valor = formatBRL(contractAmountFor(contract, reminder.triggerDate));
   const saudacao = greetingName(client?.contactName, client?.name);
   const nome = (contract.name ?? '').trim() || 'Serviço';
   const items = [{ name: nome, valor }];
@@ -417,7 +418,7 @@ export function buildReminderMessage({
   template: Pick<MessageTemplate, 'body'> | null;
   client: Pick<Client, 'contactName' | 'name'> | null;
   invoice: Pick<Invoice, 'dueDate' | 'amount'> | null;
-  contract: Pick<Contract, 'fixedAmount'> | null;
+  contract: Pick<Contract, 'fixedAmount' | 'startDate' | 'billingDay' | 'pricingSchedule'> | null;
   now: Date;
 }): string {
   let message = reminder.customMessage ?? '';
@@ -428,7 +429,9 @@ export function buildReminderMessage({
     const daysUntil = Math.ceil(
       (new Date(dueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
     );
-    const valor = invoice?.amount ? formatBRL(invoice.amount) : formatBRL(contract?.fixedAmount);
+    const valor = invoice?.amount
+      ? formatBRL(invoice.amount)
+      : formatBRL(contract ? contractAmountFor(contract, dueDate) : null);
 
     message = resolveMessage(template.body, {
       nome: greetingName(client?.contactName, client?.name),

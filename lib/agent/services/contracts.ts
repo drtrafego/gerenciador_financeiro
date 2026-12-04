@@ -17,6 +17,7 @@ import {
   uploadContractPdf,
 } from '@/lib/storage/contractPdf';
 import { badRequest, externalFile, notFound, payloadTooLarge } from '../errors';
+import { normalizePricingSchedule } from '@/lib/contracts';
 
 // No POST e no PATCH, pdfUrl só aceita link já hospedado. Para mandar o arquivo
 // em si existe POST /contracts/:id/pdf (multipart), ver attachContractPdfService
@@ -49,6 +50,21 @@ const contractCreateSchema = z.object({
   billingDay: z.coerce.number().int().min(1).max(31).default(5),
   startDate: z.string().min(1),
   endDate: z.string().nullable().optional(),
+  autoRenew: z.boolean().optional(),
+  pricingSchedule: z
+    .array(
+      z.object({
+        month: z.coerce.number().int().min(1).max(36),
+        amount: z
+          .union([z.string(), z.number()])
+          .transform((v) => String(v).replace(',', '.'))
+          .refine((v) => !isNaN(Number(v)) && Number(v) >= 0, {
+            message: 'amount do escalonamento deve ser um número válido maior ou igual a zero',
+          }),
+      })
+    )
+    .nullable()
+    .optional(),
   status: z.enum(['active', 'paused', 'cancelled']).default('active'),
   description: z.string().nullable().optional(),
   pdfUrl: z.string().url().nullable().optional(),
@@ -78,6 +94,7 @@ export async function getContractDetail(id: string) {
 
 export async function createContractService(input: unknown) {
   const parsed = contractCreateSchema.parse(input);
+  const normalizedSchedule = normalizePricingSchedule(parsed.pricingSchedule);
   const contract = await createContract({
     clientId: parsed.clientId,
     name: parsed.name ?? null,
@@ -89,6 +106,8 @@ export async function createContractService(input: unknown) {
     billingDay: parsed.billingDay,
     startDate: parsed.startDate,
     endDate: parsed.endDate ?? null,
+    ...(parsed.autoRenew !== undefined && { autoRenew: parsed.autoRenew }),
+    pricingSchedule: normalizedSchedule.length > 0 ? normalizedSchedule : null,
     status: parsed.status,
     description: parsed.description ?? null,
     pdfUrl: parsed.pdfUrl ?? null,
@@ -102,6 +121,15 @@ export async function updateContractService(id: string, input: unknown) {
   if (!before) throw notFound('Contrato');
 
   const parsed = contractUpdateSchema.parse(input);
+  const normalizedSchedule =
+    parsed.pricingSchedule === undefined
+      ? undefined
+      : parsed.pricingSchedule === null
+      ? null
+      : (() => {
+          const n = normalizePricingSchedule(parsed.pricingSchedule);
+          return n.length > 0 ? n : null;
+        })();
   const contract = await updateContract(id, {
     ...(parsed.clientId !== undefined && { clientId: parsed.clientId }),
     ...(parsed.name !== undefined && { name: parsed.name ?? null }),
@@ -113,6 +141,8 @@ export async function updateContractService(id: string, input: unknown) {
     ...(parsed.billingDay !== undefined && { billingDay: parsed.billingDay }),
     ...(parsed.startDate !== undefined && { startDate: parsed.startDate }),
     ...(parsed.endDate !== undefined && { endDate: parsed.endDate ?? null }),
+    ...(parsed.autoRenew !== undefined && { autoRenew: parsed.autoRenew }),
+    ...(normalizedSchedule !== undefined && { pricingSchedule: normalizedSchedule }),
     ...(parsed.status !== undefined && { status: parsed.status }),
     ...(parsed.description !== undefined && { description: parsed.description ?? null }),
     ...(parsed.pdfUrl !== undefined && { pdfUrl: parsed.pdfUrl ?? null }),

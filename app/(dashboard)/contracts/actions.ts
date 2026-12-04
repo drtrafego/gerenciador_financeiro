@@ -20,6 +20,7 @@ import { db } from '@/lib/db';
 import { reminders } from '@/lib/db/schema';
 import { and, eq } from 'drizzle-orm';
 import { invalidateAgentReadCache } from '@/lib/agent/cache';
+import { normalizePricingSchedule } from '@/lib/contracts';
 
 const contractSchema = z.object({
   clientId: z.string().uuid(),
@@ -35,6 +36,13 @@ const contractSchema = z.object({
   status: z.enum(['active', 'paused', 'cancelled']).default('active'),
   // Checkbox do formulário: marcado envia "on", desmarcado não envia nada.
   autoRenew: z.preprocess((v) => v === 'on' || v === 'true', z.boolean()),
+  pricingSchedule: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const normalized = normalizePricingSchedule(v);
+      return normalized.length > 0 ? normalized : null;
+    }),
   description: z.string().optional(),
 });
 
@@ -99,6 +107,7 @@ export async function createContractAction(formData: FormData): Promise<void> {
       startDate: parsed.startDate,
       endDate: parsed.endDate ?? null,
       autoRenew: parsed.autoRenew,
+      pricingSchedule: parsed.pricingSchedule,
       status: parsed.status,
       description: parsed.description ?? null,
       pdfUrl: pdfUrl ?? null,
@@ -148,6 +157,7 @@ export async function updateContractAction(id: string, formData: FormData): Prom
       startDate: parsed.startDate,
       endDate: parsed.endDate ?? null,
       autoRenew: parsed.autoRenew,
+      pricingSchedule: parsed.pricingSchedule,
       status: parsed.status,
       description: parsed.description ?? null,
       // Sem arquivo novo, o campo nem entra no UPDATE e o PDF atual fica intacto.

@@ -9,7 +9,15 @@ import { formatCurrency } from '@/lib/currency/format';
 import type { Currency } from '@/lib/currency/format';
 import { cn } from '@/lib/utils';
 import { FileText } from 'lucide-react';
-import { effectiveContractStatus, isFixedTerm, CONTRACT_STATUS_LABELS, CONTRACT_STATUS_STYLES } from '@/lib/contracts';
+import {
+  effectiveContractStatus,
+  isFixedTerm,
+  contractAmountFor,
+  hasSteppedPricing,
+  CONTRACT_STATUS_LABELS,
+  CONTRACT_STATUS_STYLES,
+} from '@/lib/contracts';
+import PricingScheduleFields from '@/components/contracts/PricingScheduleFields';
 
 const typeLabels: Record<string, string> = {
   fixed_fee: 'Fee Fixo',
@@ -56,7 +64,21 @@ export default async function ContractDetailPage({
             })()}
           </div>
           <p className="text-sm text-zinc-400">
-            {formatCurrency(parseFloat(contract.fixedAmount ?? '0'), (contract.currency as Currency) ?? 'BRL')}
+            {(() => {
+              const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+              const currentAmt = contractAmountFor(contract, todayIso);
+              const cur = (contract.currency as Currency) ?? 'BRL';
+              return (
+                <>
+                  {formatCurrency(parseFloat(currentAmt ?? '0'), cur)}
+                  {hasSteppedPricing(contract) && currentAmt !== contract.fixedAmount && (
+                    <span className="ml-2 text-xs text-indigo-400">
+                      (escalonado · depois {formatCurrency(parseFloat(contract.fixedAmount ?? '0'), cur)})
+                    </span>
+                  )}
+                </>
+              );
+            })()}
             {contract.type === 'fixed_plus_percentage' && contract.percentage && (
               <> + {contract.percentage}% sobre verba</>
             )}
@@ -120,15 +142,13 @@ export default async function ContractDetailPage({
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs text-zinc-400 mb-1">Valor Fixo *</label>
-              <input
-                name="fixedAmount"
-                required
-                defaultValue={contract.fixedAmount ?? ''}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+            <PricingScheduleFields
+              defaultFixedAmount={contract.fixedAmount ?? ''}
+              defaultSchedule={contract.pricingSchedule}
+              startDate={contract.startDate}
+              billingDay={contract.billingDay}
+              compact
+            />
 
             <div>
               <label className="block text-xs text-zinc-400 mb-1">% sobre verba</label>

@@ -20,7 +20,7 @@ import {
   type PaymentConfirmation,
 } from '@/lib/db/schema';
 import { DUNNING_STAGES, addDays, canonicalDueDateFor, sendDateFor } from './schedule';
-import { isFixedTerm } from '@/lib/contracts';
+import { contractAmountFor, isFixedTerm } from '@/lib/contracts';
 
 // Erros de negócio próprios, para o chamador decidir o status HTTP (a API do
 // agente converte em 404/400) sem este módulo depender da camada de rota.
@@ -197,7 +197,7 @@ export async function confirmPayment(
 
   const amount =
     parsed.amount === undefined || parsed.amount === null
-      ? contract.fixedAmount
+      ? contractAmountFor(contract, parsed.dueDate)
       : String(parsed.amount);
 
   const [created] = await db
@@ -413,7 +413,7 @@ export async function listOpenDues({
         clientName: client?.name ?? null,
         phone: client?.phone ?? null,
         dueDate,
-        amount: contract.fixedAmount,
+        amount: contractAmountFor(contract, dueDate),
         cycleStatus: deriveCycleStatus(rows, confirmation, todayIso),
         stagesSent: rows.filter((r) => r.status === 'sent').map((r) => r.stage),
         nextStage,
@@ -478,7 +478,7 @@ export async function getBillingCycle(
     clientName: contractRow.client?.name ?? null,
     phone: contractRow.client?.phone ?? null,
     dueDate,
-    amount: contractRow.contract.fixedAmount,
+    amount: contractAmountFor(contractRow.contract, dueDate),
     cycleStatus: deriveCycleStatus(rows, conf, todayIso),
     stagesSent: rows.filter((r) => r.status === 'sent').map((r) => r.stage),
     nextStage,

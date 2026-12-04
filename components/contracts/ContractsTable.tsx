@@ -8,8 +8,11 @@ import type { Currency, RatesMap } from "@/lib/currency/format";
 import {
   effectiveContractStatus,
   isFixedTerm,
+  contractAmountFor,
+  hasSteppedPricing,
   CONTRACT_STATUS_LABELS,
   CONTRACT_STATUS_STYLES,
+  type PricingStep,
 } from "@/lib/contracts";
 
 const HIDDEN = "••••••";
@@ -29,9 +32,11 @@ type ContractRow = {
     percentage: string | null;
     currency: string | null;
     billingDay: number | null;
+    startDate?: string | null;
     status: string | null;
     endDate: string | null;
     autoRenew?: boolean | null;
+    pricingSchedule?: PricingStep[] | null;
   };
   clientName: string | null;
 };
@@ -61,22 +66,35 @@ export default function ContractsTable({
   const fmtOriginal = (amount: string | null, currency: string | null) =>
     formatCurrency(parseFloat(amount ?? "0"), asCurrency(currency));
 
+  const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+    new Date()
+  );
+
   // Valor fixo montado uma única vez e reusado no card do celular e na linha da
   // tabela. Duplicar a expressão nos dois blocos é o jeito garantido de um dia o
   // celular mostrar um número e o computador mostrar outro.
-  const valorFixo = (contract: ContractRow["contract"]) => (
-    <>
-      {fmtAmount(contract.fixedAmount, contract.currency)}
-      {contract.type === "fixed_plus_percentage" && contract.percentage && (
-        <span className="ml-1 font-normal text-zinc-500">+ {contract.percentage}%</span>
-      )}
-      {!hidden && asCurrency(contract.currency) !== displayCurrency && (
-        <span className="block text-xs font-normal text-zinc-600">
-          {fmtOriginal(contract.fixedAmount, contract.currency)}
-        </span>
-      )}
-    </>
-  );
+  const valorFixo = (contract: ContractRow["contract"]) => {
+    const activeAmount = contractAmountFor(contract, todayIso);
+    const stepped = hasSteppedPricing(contract);
+    return (
+      <>
+        {fmtAmount(activeAmount, contract.currency)}
+        {contract.type === "fixed_plus_percentage" && contract.percentage && (
+          <span className="ml-1 font-normal text-zinc-500">+ {contract.percentage}%</span>
+        )}
+        {stepped && (
+          <span className="block text-[11px] font-normal text-indigo-400">
+            Escalonado · fixo {fmtAmount(contract.fixedAmount, contract.currency)}
+          </span>
+        )}
+        {!hidden && asCurrency(contract.currency) !== displayCurrency && (
+          <span className="block text-xs font-normal text-zinc-600">
+            {fmtOriginal(activeAmount, contract.currency)}
+          </span>
+        )}
+      </>
+    );
+  };
 
   const chipStatus = (eff: keyof typeof CONTRACT_STATUS_LABELS) => (
     <span

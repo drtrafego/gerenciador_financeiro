@@ -11,7 +11,7 @@ import { Mail, Phone, Pencil, FileText, Plus } from 'lucide-react';
 import DeleteClientButton from '@/components/clients/DeleteClientButton';
 import MaskedCurrency from '@/components/shared/MaskedCurrency';
 import { CLIENT_SOURCES, sourceLabel } from '@/lib/clientSources';
-import { effectiveContractStatus, isFixedTerm, CONTRACT_STATUS_LABELS } from '@/lib/contracts';
+import { effectiveContractStatus, isFixedTerm, contractAmountFor, hasSteppedPricing, CONTRACT_STATUS_LABELS } from '@/lib/contracts';
 
 const contractStatusText: Record<string, string> = {
   active: 'text-green-400',
@@ -257,9 +257,22 @@ export default async function ClientDetailPage({
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-white">
-                    {formatCurrency(parseFloat(c.fixedAmount ?? '0'), (c.currency as Currency) ?? 'BRL')}
-                  </p>
+                  {(() => {
+                    const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+                    const currentAmt = contractAmountFor(c, todayIso);
+                    return (
+                      <>
+                        <p className="text-sm font-semibold text-white">
+                          {formatCurrency(parseFloat(currentAmt ?? '0'), (c.currency as Currency) ?? 'BRL')}
+                        </p>
+                        {hasSteppedPricing(c) && (
+                          <p className="text-[11px] text-indigo-400">
+                            Escalonado · fixo {formatCurrency(parseFloat(c.fixedAmount ?? '0'), (c.currency as Currency) ?? 'BRL')}
+                          </p>
+                        )}
+                      </>
+                    );
+                  })()}
                   {(() => {
                     const eff = effectiveContractStatus(c.status, c.endDate, isFixedTerm(c.type, c.autoRenew));
                     return (

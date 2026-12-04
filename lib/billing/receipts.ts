@@ -30,6 +30,7 @@ import { and, eq, ne, lt, isNull } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { clients, contracts, invoices, type Invoice } from '@/lib/db/schema';
 import { createInvoice } from '@/lib/db/queries';
+import { contractAmountFor } from '@/lib/contracts';
 import { confirmPayment } from './confirmations';
 
 export type ReceiptOutcome = {
@@ -151,7 +152,7 @@ export async function confirmPaymentAndIssueReceipt({
       clientId: row?.contract?.clientId ?? null,
       contractId,
       type: 'monthly',
-      amount: confirmation.amount ?? row?.contract?.fixedAmount ?? '0',
+      amount: confirmation.amount ?? (row?.contract ? contractAmountFor(row.contract, dueDate) : '0'),
       currency: row?.contract?.currency ?? 'BRL',
       status: 'paid',
       dueDate,

@@ -135,6 +135,9 @@ export const contracts = pgTable('contracts', {
   // Renovação automática: true (padrão) = contrato ativo segue sendo cobrado mesmo
   // depois do endDate; false = prazo fechado, a cobrança para no endDate.
   autoRenew: boolean('auto_renew').notNull().default(true),
+  // Escalonamento opcional dos primeiros meses: [{ month: 1, amount: "1000.00" }, ...].
+  // A partir do mês seguinte ao último configurado, vale o fixedAmount.
+  pricingSchedule: jsonb('pricing_schedule').$type<{ month: number; amount: string }[] | null>(),
   description: text('description'),
   pdfUrl: text('pdf_url'),
   createdAt: timestamp('created_at').defaultNow(),

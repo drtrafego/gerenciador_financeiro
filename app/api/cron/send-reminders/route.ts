@@ -25,7 +25,7 @@ import {
   sendDateFor,
 } from '@/lib/billing/schedule';
 import { getConfirmedKeys } from '@/lib/billing/confirmations';
-import { isFixedTerm } from '@/lib/contracts';
+import { contractAmountFor, isFixedTerm } from '@/lib/contracts';
 import { invalidateAgentReadCache } from '@/lib/agent/cache';
 
 // Três regras novas que este cron passou a obedecer:
@@ -192,7 +192,7 @@ export async function GET(request: Request) {
       skippedSummary.push({
         key: `${contract.id}|${dueIso}`,
         name: client?.name ?? 'Cliente',
-        valor: formatBRL(contract.fixedAmount),
+        valor: formatBRL(contractAmountFor(contract, dueIso)),
         dueIso,
       });
     }
@@ -264,7 +264,7 @@ export async function GET(request: Request) {
       // Cliente sem telefone: registra falha (idempotente) e avisa no resumo do dono, por contrato
       if (!client?.phone) {
         for (const { contract } of group) {
-          const valor = formatBRL(contract.fixedAmount);
+          const valor = formatBRL(contractAmountFor(contract, dueIso));
           const [claimed] = await db
             .insert(reminders)
             .values({
@@ -342,7 +342,7 @@ export async function GET(request: Request) {
           skippedSummary.push({
             key: `${contract.id}|${dueIso}`,
             name: nomeEmpresa,
-            valor: formatBRL(contract.fixedAmount),
+            valor: formatBRL(contractAmountFor(contract, dueIso)),
             dueIso,
           });
         }
@@ -357,8 +357,9 @@ export async function GET(request: Request) {
 
       let totalCents = 0;
       const items = claimedContracts.map(({ contract }) => {
-        totalCents += Math.round(parseFloat(contract.fixedAmount ?? '0') * 100);
-        return { name: (contract.name ?? '').trim() || 'Serviço', valor: formatBRL(contract.fixedAmount) };
+        const amt = contractAmountFor(contract, dueIso);
+        totalCents += Math.round(parseFloat(amt ?? '0') * 100);
+        return { name: (contract.name ?? '').trim() || 'Serviço', valor: formatBRL(amt) };
       });
       const total = formatBRL((totalCents / 100).toFixed(2));
 
@@ -406,7 +407,7 @@ export async function GET(request: Request) {
       for (const { contract } of claimedContracts) {
         dueSummary.push({
           name: nomeEmpresa,
-          valor: formatBRL(contract.fixedAmount),
+          valor: formatBRL(contractAmountFor(contract, dueIso)),
           ok,
           first: firstBillingIds.has(contract.id),
         });
@@ -546,7 +547,7 @@ export async function GET(request: Request) {
         for (const { contract } of claimed) {
           overdueSummary.push({
             name: nomeEmpresa,
-            valor: formatBRL(contract.fixedAmount),
+            valor: formatBRL(contractAmountFor(contract, dueIso)),
             stage,
             dueIso,
             ok: false,
@@ -557,8 +558,9 @@ export async function GET(request: Request) {
 
       let totalCents = 0;
       const items = claimed.map(({ contract }) => {
-        totalCents += Math.round(parseFloat(contract.fixedAmount ?? '0') * 100);
-        return { name: (contract.name ?? '').trim() || 'Serviço', valor: formatBRL(contract.fixedAmount) };
+        const amt = contractAmountFor(contract, dueIso);
+        totalCents += Math.round(parseFloat(amt ?? '0') * 100);
+        return { name: (contract.name ?? '').trim() || 'Serviço', valor: formatBRL(amt) };
       });
 
       const message = buildOverdueMessage({
@@ -575,7 +577,7 @@ export async function GET(request: Request) {
       for (const { contract } of claimed) {
         overdueSummary.push({
           name: nomeEmpresa,
-          valor: formatBRL(contract.fixedAmount),
+          valor: formatBRL(contractAmountFor(contract, dueIso)),
           stage,
           dueIso,
           ok,
