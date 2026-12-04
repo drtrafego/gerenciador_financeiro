@@ -7,23 +7,24 @@ import { deleteClientAction, updateClientAction } from '../actions';
 import { formatCurrency } from '@/lib/currency/format';
 import type { Currency } from '@/lib/currency/format';
 import { cn } from '@/lib/utils';
-import { Mail, Phone, Pencil, FileText, Plus } from 'lucide-react';
+import { Mail, Phone, Plus, MessageCircle } from 'lucide-react';
 import DeleteClientButton from '@/components/clients/DeleteClientButton';
 import MaskedCurrency from '@/components/shared/MaskedCurrency';
 import { CLIENT_SOURCES, sourceLabel } from '@/lib/clientSources';
 import { effectiveContractStatus, isFixedTerm, contractAmountFor, hasSteppedPricing, CONTRACT_STATUS_LABELS } from '@/lib/contracts';
+import { todayBrt } from '@/lib/period';
 
 const contractStatusText: Record<string, string> = {
-  active: 'text-green-400',
-  paused: 'text-yellow-400',
-  finished: 'text-blue-400',
-  cancelled: 'text-zinc-400',
+  active: 'text-[#c8f560]',
+  paused: 'text-amber-300',
+  finished: 'text-sky-300',
+  cancelled: 'text-zinc-500',
 };
 
 const statusStyles: Record<string, string> = {
-  active: 'bg-green-500/10 text-green-400 border-green-500/20',
-  inactive: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
-  overdue: 'bg-red-500/10 text-red-400 border-red-500/20',
+  active: 'bg-[#c8f560]/12 text-[#c8f560] border-[#c8f560]/25',
+  inactive: 'bg-zinc-500/10 text-zinc-400 border-white/10',
+  overdue: 'bg-[#b695f8]/15 text-[#b695f8] border-[#b695f8]/30',
 };
 const statusLabels: Record<string, string> = {
   active: 'Ativo',
@@ -32,9 +33,9 @@ const statusLabels: Record<string, string> = {
 };
 const invoiceStatusStyles: Record<string, string> = {
   draft: 'text-zinc-400',
-  sent: 'text-blue-400',
-  paid: 'text-green-400',
-  overdue: 'text-red-400',
+  sent: 'text-sky-300',
+  paid: 'text-[#c8f560]',
+  overdue: 'text-[#b695f8]',
   cancelled: 'text-zinc-600',
 };
 const invoiceStatusLabels: Record<string, string> = {
@@ -57,86 +58,126 @@ export default async function ClientDetailPage({
   const deleteWithId = deleteClientAction.bind(null, id);
   const updateWithId = updateClientAction.bind(null, id);
 
+  const todayIso = todayBrt();
+  const activeContracts = data.contracts.filter(
+    (c) =>
+      effectiveContractStatus(c.status, c.endDate, isFixedTerm(c.type, c.autoRenew)) === 'active' &&
+      c.startDate <= todayIso &&
+      (c.endDate == null || c.endDate >= todayIso)
+  );
+  const clientMrrNative = activeContracts.reduce(
+    (s, c) => s + parseFloat(contractAmountFor(c, todayIso) ?? '0'),
+    0
+  );
+  const clientCurrency = (data.currency as Currency) ?? 'BRL';
+  const phoneDigits = (data.phone ?? '').replace(/\D/g, '');
+
+  const inputCls =
+    'w-full rounded-xl border border-white/10 bg-[#121214] px-3.5 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/30';
+
   return (
-    <div className="space-y-6 max-w-4xl">
-      {/* Header */}
-      {/* No celular o nome do cliente e o botão de excluir não dividem a mesma linha */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 font-bold">
+    <div className="space-y-5 max-w-5xl">
+      {/* Header Bento */}
+      <div className="rounded-[26px] border border-white/10 bg-[#18181b] p-5 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#c8f560]/12 border border-[#c8f560]/25 text-[#c8f560] font-bold font-mono shrink-0">
             {data.name.slice(0, 2).toUpperCase()}
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-white">{data.name}</h1>
-            {data.contactName && (
-              <p className="text-sm text-zinc-400">{data.contactName}</p>
-            )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-xl font-bold text-white truncate">{data.name}</h1>
+              <span
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-mono font-semibold',
+                  statusStyles[data.status ?? 'active']
+                )}
+              >
+                {statusLabels[data.status ?? 'active']}
+              </span>
+            </div>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              {data.contactName ? `${data.contactName} · ` : ''}
+              {sourceLabel(data.source)} · {clientCurrency}
+            </p>
           </div>
-          <span
-            className={cn(
-              'rounded-full border px-2.5 py-0.5 text-xs font-medium',
-              statusStyles[data.status ?? 'active']
-            )}
-          >
-            {statusLabels[data.status ?? 'active']}
-          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className="rounded-2xl px-4 py-2 text-left sm:text-right"
+            style={{ background: 'oklch(0.89 0.2 128)', color: '#18240c' }}
+          >
+            <p className="text-[10px] uppercase tracking-wider font-semibold opacity-75">
+              MRR vigente
+            </p>
+            <p className="text-lg font-bold font-mono tabular-nums leading-tight">
+              {formatCurrency(clientMrrNative, clientCurrency)}
+            </p>
+          </div>
+          {phoneDigits.length >= 8 && (
+            <a
+              href={`https://wa.me/${phoneDigits}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/10 px-3.5 py-2 text-xs font-medium text-[#c8f560] transition-colors"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp
+            </a>
+          )}
           <DeleteClientButton action={deleteWithId} />
         </div>
       </div>
 
       {/* Info + Edição */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Info */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5 space-y-3">
-          <h2 className="text-sm font-medium text-zinc-400">Informações</h2>
+        <div className="rounded-[24px] border border-white/10 bg-[#18181b] p-5 space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            Informações
+          </h2>
           {data.email && (
-            <div className="flex items-center gap-2 text-sm text-white">
-              <Mail className="h-4 w-4 text-zinc-500" />
-              {data.email}
+            <div className="flex items-center gap-2 text-sm text-zinc-100">
+              <Mail className="h-4 w-4 text-zinc-500 shrink-0" />
+              <span className="truncate">{data.email}</span>
             </div>
           )}
           {data.phone && (
-            <div className="flex items-center gap-2 text-sm text-white">
-              <Phone className="h-4 w-4 text-zinc-500" />
-              {data.phone}
+            <div className="flex items-center gap-2 text-sm text-zinc-100">
+              <Phone className="h-4 w-4 text-zinc-500 shrink-0" />
+              <span>{data.phone}</span>
             </div>
           )}
           <div className="text-sm text-zinc-400">
-            Moeda: <span className="text-white">{data.currency ?? 'BRL'}</span>
+            Moeda: <span className="text-white font-mono">{data.currency ?? 'BRL'}</span>
           </div>
           <div className="text-sm text-zinc-400">
             Origem: <span className="text-white">{sourceLabel(data.source)}</span>
           </div>
           {data.notes && (
-            <div className="rounded-lg bg-zinc-800 p-3 text-sm text-zinc-300">
+            <div className="rounded-2xl bg-[#121214] border border-white/5 p-3.5 text-xs text-zinc-300 leading-relaxed">
               {data.notes}
             </div>
           )}
         </div>
 
         {/* Editar */}
-        <div className="lg:col-span-2 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
-          <h2 className="text-sm font-medium text-zinc-400 mb-4">Editar Cliente</h2>
+        <div className="lg:col-span-2 rounded-[24px] border border-white/10 bg-[#18181b] p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-4">
+            Editar Cliente
+          </h2>
           <form action={updateWithId} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="block text-xs text-zinc-400 mb-1">Nome *</label>
-                <input
-                  name="name"
-                  required
-                  defaultValue={data.name}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+                <input name="name" required defaultValue={data.name} className={inputCls} />
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Contato</label>
                 <input
                   name="contactName"
                   defaultValue={data.contactName ?? ''}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={inputCls}
                 />
               </div>
               <div>
@@ -145,23 +186,19 @@ export default async function ClientDetailPage({
                   name="email"
                   type="email"
                   defaultValue={data.email ?? ''}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={inputCls}
                 />
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Telefone</label>
-                <input
-                  name="phone"
-                  defaultValue={data.phone ?? ''}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+                <input name="phone" defaultValue={data.phone ?? ''} className={inputCls} />
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Moeda</label>
                 <select
                   name="currency"
                   defaultValue={data.currency ?? 'BRL'}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={inputCls}
                 >
                   <option value="BRL">BRL</option>
                   <option value="USD">USD</option>
@@ -173,7 +210,7 @@ export default async function ClientDetailPage({
                 <select
                   name="status"
                   defaultValue={data.status ?? 'active'}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={inputCls}
                 >
                   <option value="active">Ativo</option>
                   <option value="inactive">Inativo</option>
@@ -186,21 +223,19 @@ export default async function ClientDetailPage({
                     type="checkbox"
                     name="isTest"
                     defaultChecked={data.isTest}
-                    className="h-4 w-4 rounded border-zinc-700 bg-zinc-800 text-indigo-500 focus:ring-indigo-500"
+                    className="h-4 w-4 rounded border-white/20 bg-zinc-900"
                   />
                   Cliente de teste (fora dos números)
                 </label>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs text-zinc-400 mb-1">Origem do Cliente</label>
-                <select
-                  name="source"
-                  defaultValue={data.source ?? ''}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
+                <select name="source" defaultValue={data.source ?? ''} className={inputCls}>
                   <option value="">Não informado</option>
                   {CLIENT_SOURCES.map((s) => (
-                    <option key={s.code} value={s.code}>{s.label}</option>
+                    <option key={s.code} value={s.code}>
+                      {s.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -210,13 +245,14 @@ export default async function ClientDetailPage({
                   name="notes"
                   rows={2}
                   defaultValue={data.notes ?? ''}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  className={`${inputCls} resize-none`}
                 />
               </div>
             </div>
             <button
               type="submit"
-              className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-600 transition-colors"
+              className="rounded-full px-5 py-2 text-xs font-semibold transition-transform active:scale-[0.98]"
+              style={{ background: 'oklch(0.89 0.2 128)', color: '#18240c' }}
             >
               Salvar Alterações
             </button>
@@ -225,14 +261,14 @@ export default async function ClientDetailPage({
       </div>
 
       {/* Contratos */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+      <div className="rounded-[24px] border border-white/10 bg-[#18181b] p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-medium text-zinc-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Contratos ({data.contracts.length})
           </h2>
           <Link
             href={`/contracts/new?clientId=${id}`}
-            className="flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 transition-colors"
           >
             <Plus className="h-3 w-3" />
             Novo contrato
@@ -246,37 +282,48 @@ export default async function ClientDetailPage({
               <Link
                 key={c.id}
                 href={`/contracts/${c.id}`}
-                className="flex items-center justify-between rounded-lg p-3 hover:bg-zinc-800 transition-colors"
+                className="flex items-center justify-between rounded-2xl bg-white/[0.02] border border-white/[0.05] p-3.5 hover:bg-white/[0.05] hover:border-white/15 transition-colors"
               >
                 <div>
                   <p className="text-sm font-medium text-white capitalize">
-                    {c.type.replace(/_/g, ' ')}
+                    {c.name || c.type.replace(/_/g, ' ')}
                   </p>
                   <p className="text-xs text-zinc-500">
-                    Desde {new Date(c.startDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                    Desde {new Date(c.startDate + 'T12:00:00').toLocaleDateString('pt-BR')} · Dia{' '}
+                    {c.billingDay}
                   </p>
                 </div>
                 <div className="text-right">
                   {(() => {
-                    const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
                     const currentAmt = contractAmountFor(c, todayIso);
                     return (
                       <>
-                        <p className="text-sm font-semibold text-white">
-                          {formatCurrency(parseFloat(currentAmt ?? '0'), (c.currency as Currency) ?? 'BRL')}
+                        <p className="text-sm font-semibold text-white font-mono tabular-nums">
+                          {formatCurrency(
+                            parseFloat(currentAmt ?? '0'),
+                            (c.currency as Currency) ?? 'BRL'
+                          )}
                         </p>
                         {hasSteppedPricing(c) && (
-                          <p className="text-[11px] text-indigo-400">
-                            Escalonado · fixo {formatCurrency(parseFloat(c.fixedAmount ?? '0'), (c.currency as Currency) ?? 'BRL')}
+                          <p className="text-[11px] text-[#b695f8] font-mono">
+                            Escalonado · fixo{' '}
+                            {formatCurrency(
+                              parseFloat(c.fixedAmount ?? '0'),
+                              (c.currency as Currency) ?? 'BRL'
+                            )}
                           </p>
                         )}
                       </>
                     );
                   })()}
                   {(() => {
-                    const eff = effectiveContractStatus(c.status, c.endDate, isFixedTerm(c.type, c.autoRenew));
+                    const eff = effectiveContractStatus(
+                      c.status,
+                      c.endDate,
+                      isFixedTerm(c.type, c.autoRenew)
+                    );
                     return (
-                      <p className={cn('text-xs', contractStatusText[eff])}>
+                      <p className={cn('text-xs font-mono', contractStatusText[eff])}>
                         {CONTRACT_STATUS_LABELS[eff]}
                       </p>
                     );
@@ -289,18 +336,14 @@ export default async function ClientDetailPage({
       </div>
 
       {/* Receitas avulsas / Transações */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+      <div className="rounded-[24px] border border-white/10 bg-[#18181b] p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-medium text-zinc-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Receitas avulsas e lançamentos ({data.transactions.length})
           </h2>
-          {/* Leva para o fluxo de caixa e já abre o modal com este cliente
-              selecionado. Sem from e sem to de propósito: quem vai lançar agora
-              quer ver o mês corrente. Ao fechar o modal o usuário fica no fluxo
-              de caixa, não volta para a ficha, e isso é aceito. */}
           <Link
             href={`/cash-flow?new=income&clientId=${id}`}
-            className="flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 transition-colors"
           >
             <Plus className="h-3 w-3" />
             Novo lançamento
@@ -315,7 +358,7 @@ export default async function ClientDetailPage({
             {data.transactions.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between rounded-lg p-3 hover:bg-zinc-800 transition-colors"
+                className="flex items-center justify-between rounded-2xl bg-white/[0.02] border border-white/[0.05] p-3.5 hover:bg-white/[0.04] transition-colors"
               >
                 <div>
                   <p className="text-sm font-medium text-white">{t.description}</p>
@@ -327,8 +370,8 @@ export default async function ClientDetailPage({
                   amount={parseFloat(t.amount ?? '0')}
                   currency={(t.currency as Currency) ?? 'BRL'}
                   className={cn(
-                    'text-sm font-semibold',
-                    t.type === 'income' ? 'text-green-400' : 'text-red-400'
+                    'text-sm font-semibold font-mono tabular-nums',
+                    t.type === 'income' ? 'text-[#c8f560]' : 'text-[#b695f8]'
                   )}
                 />
               </div>
@@ -338,14 +381,14 @@ export default async function ClientDetailPage({
       </div>
 
       {/* Faturas */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+      <div className="rounded-[24px] border border-white/10 bg-[#18181b] p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-medium text-zinc-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Faturas ({data.invoices.length})
           </h2>
           <Link
             href={`/invoices/new?clientId=${id}`}
-            className="flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 transition-colors"
           >
             <Plus className="h-3 w-3" />
             Nova fatura
@@ -359,19 +402,24 @@ export default async function ClientDetailPage({
               <Link
                 key={inv.id}
                 href={`/invoices/${inv.id}`}
-                className="flex items-center justify-between rounded-lg p-3 hover:bg-zinc-800 transition-colors"
+                className="flex items-center justify-between rounded-2xl bg-white/[0.02] border border-white/[0.05] p-3.5 hover:bg-white/[0.05] transition-colors"
               >
                 <div>
-                  <p className="text-sm font-medium text-white">{inv.invoiceNumber ?? '—'}</p>
+                  <p className="text-sm font-medium font-mono text-white">
+                    {inv.invoiceNumber ?? '—'}
+                  </p>
                   <p className="text-xs text-zinc-500">
                     Venc. {new Date(inv.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-white">
-                    {formatCurrency(parseFloat(inv.amount ?? '0'), (inv.currency as Currency) ?? 'BRL')}
+                  <p className="text-sm font-semibold text-white font-mono tabular-nums">
+                    {formatCurrency(
+                      parseFloat(inv.amount ?? '0'),
+                      (inv.currency as Currency) ?? 'BRL'
+                    )}
                   </p>
-                  <p className={cn('text-xs', invoiceStatusStyles[inv.status ?? 'draft'])}>
+                  <p className={cn('text-xs font-mono', invoiceStatusStyles[inv.status ?? 'draft'])}>
                     {invoiceStatusLabels[inv.status ?? 'draft']}
                   </p>
                 </div>

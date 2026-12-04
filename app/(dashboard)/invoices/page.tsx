@@ -26,14 +26,21 @@ export default async function InvoicesPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-zinc-200 hidden sm:block">Faturas & Propostas</h2>
+        <div>
+          <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
+            Faturas & Propostas
+          </h2>
+          <p className="text-xs text-zinc-400 mt-0.5">
+            Emitidas, pagas, em aberto e links públicos de cobrança
+          </p>
+        </div>
         <Link
           href="/invoices/new"
-          className="ml-auto flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-transform active:scale-[0.98]"
+          style={{ background: "oklch(0.89 0.2 128)", color: "#18240c" }}
         >
           <Plus size={14} />
-          <span className="hidden sm:inline">Nova Fatura</span>
-          <span className="sm:hidden">Nova</span>
+          <span>Nova Fatura</span>
         </Link>
       </div>
       <InvoicesTable invoices={data} />

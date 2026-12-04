@@ -12,8 +12,8 @@ import { useProfile } from "@/lib/contexts/ProfileContext";
 const titles: Record<string, string> = {
   "/dashboard":           "Dashboard",
   "/personal":            "Gastos Pessoais (Família)",
-  "/clients":             "Clientes",
-  "/contracts":           "Contratos",
+  "/clients":             "Carteira de Clientes",
+  "/contracts":           "Contratos & Receitas",
   "/invoices":            "Faturas",
   "/cash-flow":           "Fluxo de Caixa",
   "/transactions":        "Transações",
@@ -39,22 +39,29 @@ export default function Header({ displayCurrency = "BRL" }: { displayCurrency?: 
   }, [mobileOpen]);
 
   return (
-    <header className="flex items-center justify-between px-3 py-2.5 md:px-6 md:py-4 border-b border-zinc-800 bg-zinc-900/80 backdrop-blur gap-2 flex-nowrap overflow-hidden">
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+    <header className="flex items-center justify-between px-3 py-2.5 md:px-6 md:py-3.5 border-b border-white/10 bg-[#121214]/85 backdrop-blur-xl gap-2 flex-nowrap overflow-hidden">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <button
           ref={triggerRef}
           onClick={toggleMobile}
           aria-label="Abrir menu"
           aria-expanded={mobileOpen}
           aria-controls="sidebar-nav"
-          className="md:hidden -ml-1 w-9 h-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors flex-shrink-0"
+          className="md:hidden -ml-1 w-9 h-9 flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-white/5 transition-colors flex-shrink-0"
         >
           <Menu size={18} />
         </button>
-        <h1 className="text-xs sm:text-sm font-semibold text-zinc-200 truncate flex items-center gap-1.5 min-w-0">
+        <h1 className="text-xs sm:text-sm font-semibold text-zinc-100 truncate flex items-center gap-2 min-w-0">
           <span className="truncate">{title}</span>
           {mode === "pf" && (
-            <span className="hidden sm:inline-block text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold flex-shrink-0">
+            <span
+              className="hidden sm:inline-block text-[10px] px-2.5 py-0.5 rounded-full font-semibold flex-shrink-0 font-mono"
+              style={{
+                background: "oklch(0.74 0.12 300 / 0.16)",
+                color: "oklch(0.82 0.12 300)",
+                border: "1px solid oklch(0.74 0.12 300 / 0.3)",
+              }}
+            >
               Modo Pessoal
             </span>
           )}
@@ -62,21 +69,18 @@ export default function Header({ displayCurrency = "BRL" }: { displayCurrency?: 
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
-        {/* Seletor de Perfil PJ vs PF */}
         <ProfileSwitcher />
-
         <CurrencySelector defaultCurrency={displayCurrency} />
-
         <button
           onClick={toggle}
           title={hidden ? "Mostrar valores" : "Ocultar valores"}
-          className={`flex h-8 w-8 md:h-7 md:w-7 items-center justify-center rounded-lg transition-colors flex-shrink-0 ${
+          className={`flex h-8 w-8 md:h-8 md:w-8 items-center justify-center rounded-full border transition-colors flex-shrink-0 ${
             hidden
-              ? "text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20"
-              : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
+              ? "text-[#c8f560] bg-[#c8f560]/10 border-[#c8f560]/30 hover:bg-[#c8f560]/20"
+              : "text-zinc-400 border-white/10 bg-white/[0.03] hover:text-zinc-100 hover:bg-white/10"
           }`}
         >
-          {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+          {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
         </button>
       </div>
     </header>

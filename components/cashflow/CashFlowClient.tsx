@@ -200,24 +200,24 @@ export default function CashFlowClient({
     if (t.isContract) {
       if (t.confirmed) {
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#c8f560]/12 text-[#c8f560] border border-[#c8f560]/25">
             Pago
           </span>
         );
       }
       return t.date > todayStr ? (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
           A vencer
         </span>
       ) : (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/25">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#b695f8]/15 text-[#b695f8] border border-[#b695f8]/30">
           Em aberto
         </span>
       );
     }
     if (isPending(t)) {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
           A vencer
         </span>
       );
@@ -258,7 +258,8 @@ export default function CashFlowClient({
       <PeriodBar from={from} to={to}>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-transform active:scale-[0.98]"
+          style={{ background: ACCENT, color: "#18240c" }}
         >
           <Plus size={14} />
           <span className="hidden sm:inline">Novo Lançamento</span>
@@ -311,7 +312,7 @@ export default function CashFlowClient({
 
       {/* Card Bento: Progresso de Recebimento + Curva de Saldo Acumulado */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#18181b] p-4 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-4 rounded-[24px] border border-white/10 bg-[#18181b] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-zinc-400">Recebimento do período</span>
             <span className="text-xs font-mono font-semibold text-zinc-200 tabular-nums">
@@ -330,7 +331,7 @@ export default function CashFlowClient({
           </div>
         </div>
 
-        <div className="lg:col-span-8 rounded-2xl border border-white/10 bg-[#18181b] p-4 flex flex-col justify-between">
+        <div className="lg:col-span-8 rounded-[24px] border border-white/10 bg-[#18181b] p-5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <span className="text-xs font-medium text-zinc-400">
               Evolução do saldo acumulado no período
@@ -419,24 +420,24 @@ export default function CashFlowClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar descrição, cliente ou categoria..."
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-[#18181b] border border-white/10 rounded-full pl-9 pr-3 py-2 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/30"
           />
         </div>
 
-        <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-xl p-1 overflow-x-auto">
+        <div className="flex items-center gap-1 bg-[#18181b] border border-white/10 rounded-full p-1 overflow-x-auto">
           {tabItems.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setFilterTab(tab.id)}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 filterTab === tab.id
-                  ? "bg-zinc-800 text-white"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-white text-zinc-950 font-semibold"
+                  : "text-zinc-400 hover:text-zinc-100"
               }`}
             >
               <span>{tab.label}</span>
-              <span className="text-[10px] font-mono text-zinc-500">{tab.count}</span>
+              <span className="text-[10px] font-mono opacity-70">{tab.count}</span>
             </button>
           ))}
         </div>
@@ -453,8 +454,8 @@ export default function CashFlowClient({
           <div
             key={t.id}
             onClick={() => openEdit(t)}
-            className={`bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between ${
-              !t.isContract ? "cursor-pointer hover:border-zinc-700 transition-colors" : ""
+            className={`bg-[#18181b] border border-white/10 rounded-[22px] p-4 flex items-center justify-between ${
+              !t.isContract ? "cursor-pointer hover:border-white/25 transition-colors" : ""
             }`}
           >
             <div className="flex items-start gap-2 min-w-0">
@@ -508,7 +509,7 @@ export default function CashFlowClient({
       </div>
 
       {/* Desktop table */}
-      <div className="hidden sm:block bg-zinc-900 border border-zinc-800 rounded-xl overflow-x-auto">
+      <div className="hidden sm:block bg-[#18181b] border border-white/10 rounded-[24px] overflow-x-auto">
         <table className="w-full min-w-[600px]">
           <thead>
             <tr className="border-b border-zinc-800">

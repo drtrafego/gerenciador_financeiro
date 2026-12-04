@@ -5,7 +5,7 @@ import { clients, contracts, paymentConfirmations } from "@/lib/db/schema";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import ClientsTable from "@/components/clients/ClientsTable";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { getDisplaySettings } from "@/lib/db/queries";
 import { todayBrt } from "@/lib/period";
 import { contractAmountFor, isContractEarning, isFixedTerm } from "@/lib/contracts";
@@ -98,20 +98,28 @@ export default async function ClientsPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-zinc-200 hidden sm:block">
-          Todos os Clientes
-        </h2>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight flex items-center gap-2">
+            <Users size={18} className="text-[#c8f560]" />
+            <span>Carteira de Clientes</span>
+          </h2>
+          <p className="text-xs text-zinc-400 mt-0.5">
+            MRR por cliente, canais de origem e situação dos pagamentos no mês
+          </p>
+        </div>
+
         <Link
           href="/clients/new"
-          className="ml-auto flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-transform active:scale-[0.98]"
+          style={{ background: "oklch(0.89 0.2 128)", color: "#18240c" }}
         >
           <Plus size={14} />
-          <span className="hidden sm:inline">Novo Cliente</span>
-          <span className="sm:hidden">Novo</span>
+          <span>Novo Cliente</span>
         </Link>
       </div>
+
       <ClientsTable
         clients={enrichedClients}
         displayCurrency={display.displayCurrency}

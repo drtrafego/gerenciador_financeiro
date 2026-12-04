@@ -147,7 +147,7 @@ function BillingCycleCard({ cycle, onConfirm, onUndo, busy }: {
   const confirmado = cycle.confirmation !== null;
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+    <div className="bg-[#18181b] border border-white/10 rounded-[24px] p-5 space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-medium text-white truncate">
@@ -796,13 +796,13 @@ export default function RemindersClient({ reminders, templates, clients, alertPh
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-nowrap gap-1 bg-zinc-800 rounded-lg p-1 overflow-x-auto">
+      <div className="flex flex-nowrap gap-1 bg-[#18181b] border border-white/10 rounded-full p-1 overflow-x-auto">
         {(["connection", "reminders", "billing", "sent", "templates", "settings"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`shrink-0 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              tab === t ? "bg-zinc-700 text-white" : "text-zinc-400 hover:text-zinc-200"
+            className={`shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+              tab === t ? "bg-white text-zinc-950 font-semibold" : "text-zinc-400 hover:text-zinc-100"
             }`}
           >
             {t === "connection" ? "Conexão" : t === "reminders" ? "Lembretes" : t === "billing" ? "Vencimentos" : t === "sent" ? "Enviados" : t === "templates" ? "Templates" : "Configurações"}

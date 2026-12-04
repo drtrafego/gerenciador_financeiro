@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Users, 
-  ClipboardList, 
-  FileText, 
-  ArrowLeftRight, 
-  Bell, 
-  Settings, 
-  Menu, 
+import {
+  LayoutDashboard,
+  Users,
+  ClipboardList,
+  FileText,
+  ArrowLeftRight,
+  Bell,
+  Settings,
+  Menu,
   X,
   Sparkles,
   PieChart,
@@ -21,7 +21,7 @@ import {
   Home,
   Globe,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
 } from "lucide-react";
 import { UserButton } from "@stackframe/stack";
 import { useSidebar } from "@/lib/contexts/SidebarContext";
@@ -47,7 +47,7 @@ const navSectionsPJ: NavSection[] = [
     id: "operacoes_pj",
     title: "Atendimento & Operações",
     badge: "ADMIN",
-    badgeColor: "bg-indigo-500/10 text-indigo-400 border border-indigo-500/30",
+    badgeColor: "bg-[#c8f560]/12 text-[#c8f560] border border-[#c8f560]/25",
     items: [
       { href: "/dashboard", label: "Dashboard Empresa", icon: LayoutDashboard },
       { href: "/reminders", label: "Lembretes WhatsApp", icon: Bell },
@@ -73,7 +73,7 @@ const navSectionsPJ: NavSection[] = [
     id: "pessoal_pj_quick",
     title: "Finanças Pessoais",
     badge: "FAMÍLIA",
-    badgeColor: "bg-purple-500/10 text-purple-400 border border-purple-500/30",
+    badgeColor: "bg-[#b695f8]/15 text-[#b695f8] border border-[#b695f8]/25",
     items: [
       { href: "/personal", label: "Gastos Pessoais", icon: Home },
       { href: "/credit-cards", label: "Cartões de Crédito", icon: CreditCard },
@@ -96,7 +96,7 @@ const navSectionsPF: NavSection[] = [
     id: "visao_pf",
     title: "Visão Geral Pessoal",
     badge: "PESSOAL",
-    badgeColor: "bg-purple-500/10 text-purple-400 border border-purple-500/30",
+    badgeColor: "bg-[#b695f8]/15 text-[#b695f8] border border-[#b695f8]/25",
     items: [
       { href: "/personal", label: "Visão Geral Pessoal", icon: LayoutDashboard },
       { href: "/scan", label: "Escanear Foto/Print", icon: Sparkles, badge: "IA" },
@@ -135,11 +135,13 @@ export default function Sidebar() {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [isDesktop, setIsDesktop] = useState(true);
   const [childrenList, setChildrenList] = useState<string[]>([]);
-
-  // Estado das seções recolhidas/encolhidas
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
-  const isPF = mode === "pf" || (typeof window !== "undefined" && (localStorage.getItem("app_profile_mode") === "pf" || document.cookie.includes("app_profile_mode=pf")));
+  const isPF =
+    mode === "pf" ||
+    (typeof window !== "undefined" &&
+      (localStorage.getItem("app_profile_mode") === "pf" ||
+        document.cookie.includes("app_profile_mode=pf")));
   const sections = isPF ? navSectionsPF : navSectionsPJ;
 
   const handleSwitchMode = (newMode: "pj" | "pf") => {
@@ -160,15 +162,13 @@ export default function Sidebar() {
       if (storedChildren) {
         try {
           setChildrenList(JSON.parse(storedChildren));
-        } catch (e) {}
+        } catch {}
       }
     };
 
     loadChildren();
-
     window.addEventListener("user_pf_data_changed", loadChildren);
     window.addEventListener("storage", loadChildren);
-
     return () => {
       window.removeEventListener("user_pf_data_changed", loadChildren);
       window.removeEventListener("storage", loadChildren);
@@ -208,7 +208,7 @@ export default function Sidebar() {
         <div
           onClick={closeMobile}
           aria-hidden="true"
-          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden"
         />
       )}
 
@@ -221,23 +221,29 @@ export default function Sidebar() {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } md:static md:inset-auto md:z-auto md:translate-x-0 md:flex-shrink-0 md:transition-all ${
           open ? "md:w-64" : "md:w-16"
-        } bg-zinc-900 border-r border-zinc-800 flex flex-col overflow-hidden`}
+        } bg-[#121214] border-r border-white/10 flex flex-col overflow-hidden`}
       >
         {/* Logo + Header */}
-        <div className="flex items-center gap-3 px-4 py-4 border-b border-zinc-800">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold text-white shadow-md ${
-            mode === "pf" ? "bg-gradient-to-tr from-purple-600 to-pink-600" : "bg-indigo-600"
-          }`}>
+        <div className="flex items-center gap-3 px-4 py-4 border-b border-white/10">
+          <div
+            className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-xs font-bold font-mono"
+            style={
+              mode === "pf"
+                ? { background: "oklch(0.74 0.12 300)", color: "#1e1130" }
+                : { background: "oklch(0.89 0.2 128)", color: "#18240c" }
+            }
+          >
             {mode === "pf" ? "PF" : "PJ"}
           </div>
           <div className={`flex flex-col flex-1 min-w-0 ${open ? "" : "md:hidden"}`}>
-            <span className="font-bold text-sm tracking-wide text-white truncate">
+            <span className="font-semibold text-sm tracking-tight text-white truncate">
               {mode === "pf" ? "Finanças Pessoais" : "Casal do Tráfego"}
             </span>
             <span className="text-[10px] text-zinc-400 font-medium truncate flex items-center gap-1">
               {mode === "pf" ? (
                 <>
-                  <Baby className="w-3 h-3 text-pink-400 inline" /> {childrenList.length > 0 ? childrenList.join(" & ") : "Família"}
+                  <Baby className="w-3 h-3 text-[#b695f8] inline" />{" "}
+                  {childrenList.length > 0 ? childrenList.join(" & ") : "Família"}
                 </>
               ) : (
                 "Agência de Tráfego"
@@ -261,16 +267,18 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* Card Seletor de Perfil no Menu Lateral */}
+        {/* Seletor de Perfil Bento */}
         {open && (
-          <div className="p-3 mx-2 my-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
-            <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Alternar Visualização:</p>
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-zinc-900 rounded-lg">
+          <div className="p-2.5 mx-2.5 my-3 rounded-2xl bg-[#18181b] border border-white/10 space-y-2">
+            <p className="text-[10px] uppercase font-mono text-zinc-500 tracking-wider px-1">
+              Modo do Painel
+            </p>
+            <div className="grid grid-cols-2 gap-1 p-1 bg-[#0d0d0f] rounded-xl border border-white/5">
               <button
                 onClick={() => handleSwitchMode("pj")}
-                className={`py-1.5 px-2 rounded-md text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition-all ${
                   mode === "pj"
-                    ? "bg-indigo-600 text-white shadow"
+                    ? "bg-[#c8f560] text-[#18240c]"
                     : "text-zinc-400 hover:text-white"
                 }`}
               >
@@ -280,9 +288,9 @@ export default function Sidebar() {
 
               <button
                 onClick={() => handleSwitchMode("pf")}
-                className={`py-1.5 px-2 rounded-md text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition-all ${
                   mode === "pf"
-                    ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow"
+                    ? "bg-[#b695f8] text-[#1e1130]"
                     : "text-zinc-400 hover:text-white"
                 }`}
               >
@@ -293,26 +301,26 @@ export default function Sidebar() {
           </div>
         )}
 
-        {/* Seções Principais & Subpáginas Encolhíveis */}
-        <nav className="flex-1 px-2 py-2 flex flex-col gap-3 overflow-y-auto">
+        {/* Navegação */}
+        <nav className="flex-1 px-2.5 py-2 flex flex-col gap-3 overflow-y-auto">
           {sections.map((sec) => {
             const isCollapsed = collapsedSections[sec.id] === true;
-            const hasActiveChild = sec.items.some((item) =>
-              item.href === "/dashboard" ? path === "/dashboard" : path.startsWith(item.href)
-            );
 
             return (
               <div key={sec.id} className="space-y-1">
-                {/* Cabeçalho da Seção Principal (Com botão de expandir/encolher) */}
                 {open ? (
                   <button
                     onClick={() => toggleSection(sec.id)}
-                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] uppercase font-bold text-zinc-400 hover:text-zinc-200 transition-colors group"
+                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] uppercase font-semibold text-zinc-500 hover:text-zinc-200 transition-colors group"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="truncate tracking-wider">{sec.title}</span>
                       {sec.badge && (
-                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono ${sec.badgeColor || "bg-zinc-800 text-zinc-300"}`}>
+                        <span
+                          className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
+                            sec.badgeColor || "bg-zinc-800 text-zinc-300"
+                          }`}
+                        >
                           {sec.badge}
                         </span>
                       )}
@@ -322,12 +330,15 @@ export default function Sidebar() {
                     </div>
                   </button>
                 ) : (
-                  <div className="h-px bg-zinc-800 my-1" />
+                  <div className="h-px bg-white/10 my-1" />
                 )}
 
-                {/* Subpáginas da Seção (Mostra se não estiver encolhida) */}
                 {(!isCollapsed || !open) && (
-                  <div className={`space-y-0.5 ${open ? "ml-1 pl-2 border-l border-zinc-800/80" : ""}`}>
+                  <div
+                    className={`space-y-0.5 ${
+                      open ? "ml-1 pl-2 border-l border-white/10" : ""
+                    }`}
+                  >
                     {sec.items.map(({ href, label, icon: Icon, badge }) => {
                       const active =
                         href === "/dashboard"
@@ -339,20 +350,35 @@ export default function Sidebar() {
                           key={href}
                           href={href}
                           onClick={closeMobile}
-                          className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-all ${
+                          className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-xs transition-all ${
                             active
                               ? mode === "pf"
-                                ? "bg-purple-600/20 text-purple-300 border border-purple-600/40 font-bold shadow-sm"
-                                : "bg-indigo-600/20 text-indigo-400 border border-indigo-600/30 font-bold shadow-sm"
-                              : "text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200"
+                                ? "bg-[#b695f8]/15 text-[#d4c0fc] border border-[#b695f8]/30 font-semibold"
+                                : "bg-[#c8f560]/12 text-[#c8f560] border border-[#c8f560]/25 font-semibold"
+                              : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <Icon size={15} className={`flex-shrink-0 ${active ? (mode === "pf" ? "text-purple-400" : "text-indigo-400") : "text-zinc-400"}`} />
-                            <span className={`whitespace-nowrap truncate ${open ? "" : "md:hidden"}`}>{label}</span>
+                            <Icon
+                              size={15}
+                              className={`flex-shrink-0 ${
+                                active
+                                  ? mode === "pf"
+                                    ? "text-[#b695f8]"
+                                    : "text-[#c8f560]"
+                                  : "text-zinc-500"
+                              }`}
+                            />
+                            <span
+                              className={`whitespace-nowrap truncate ${
+                                open ? "" : "md:hidden"
+                              }`}
+                            >
+                              {label}
+                            </span>
                           </div>
                           {badge && open && (
-                            <span className="text-[10px] bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold px-1.5 py-0.5 rounded-md">
+                            <span className="text-[10px] font-mono bg-[#b695f8]/20 text-[#d4c0fc] border border-[#b695f8]/30 font-semibold px-1.5 py-0.2 rounded-full">
                               {badge}
                             </span>
                           )}
@@ -367,7 +393,7 @@ export default function Sidebar() {
         </nav>
 
         {/* User */}
-        <div className="p-3 border-t border-zinc-800">
+        <div className="p-3 border-t border-white/10">
           <div
             className={`flex items-center gap-2 px-2 py-1 ${
               open ? "" : "md:justify-center md:gap-0 md:px-0"

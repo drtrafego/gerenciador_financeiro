@@ -130,14 +130,15 @@ export default function ContractsView({
       <div className="flex items-center gap-2 flex-wrap justify-end">
         <Link
           href="/contracts/new"
-          className="flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 h-10 sm:h-auto text-sm font-medium text-white hover:bg-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 h-9 sm:h-auto text-xs font-semibold transition-transform active:scale-[0.98]"
+          style={{ background: "oklch(0.89 0.2 128)", color: "#18240c" }}
         >
           <Plus className="h-4 w-4" />
           Novo Contrato
         </Link>
         <button
           onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-2 h-10 sm:h-auto text-sm font-medium text-indigo-300 hover:bg-indigo-500/20 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#18181b] px-4 py-2 h-9 sm:h-auto text-xs font-semibold text-zinc-200 hover:bg-white/10 transition-colors"
         >
           <Plus className="h-4 w-4" />
           Nova Receita
@@ -204,7 +205,7 @@ export default function ContractsView({
             </div>
 
             {/* Computador: cinco colunas, min-w explícito para o overflow-x-auto rolar */}
-            <div className="hidden sm:block rounded-xl border border-zinc-800 bg-zinc-900 overflow-x-auto">
+            <div className="hidden sm:block rounded-[24px] border border-white/10 bg-[#18181b] overflow-x-auto">
             <table className="w-full min-w-[680px] text-sm">
               <thead>
                 <tr className="border-b border-zinc-800">
@@ -285,7 +286,7 @@ export default function ContractsView({
             </div>
 
             {/* Computador: seis colunas, min-w explícito para o overflow-x-auto rolar */}
-            <div className="hidden sm:block rounded-xl border border-zinc-800 bg-zinc-900 overflow-x-auto">
+            <div className="hidden sm:block rounded-[24px] border border-white/10 bg-[#18181b] overflow-x-auto">
             <table className="w-full min-w-[800px] text-sm">
               <thead>
                 <tr className="border-b border-zinc-800">

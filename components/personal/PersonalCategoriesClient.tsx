@@ -776,7 +776,7 @@ export default function PersonalCategoriesClient({
 
         {/* Navegação de Mês + Ações Primárias */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center bg-zinc-900 border border-zinc-800 rounded-xl p-1">
+          <div className="inline-flex items-center bg-[#18181b] border border-white/10 rounded-full p-1">
             <button
               type="button"
               onClick={() =>
@@ -785,12 +785,12 @@ export default function PersonalCategoriesClient({
                 )
               }
               title="Mês anterior"
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+              className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-100 hover:bg-white/10 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="px-3 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-zinc-200 min-w-[136px] justify-center capitalize">
-              <Calendar className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <div className="px-3 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-zinc-100 min-w-[136px] justify-center capitalize">
+              <Calendar className="w-3.5 h-3.5 text-[#b695f8] shrink-0" />
               <span>{formatMonthLabel(selectedMonth, lang)}</span>
             </div>
             <button
@@ -801,7 +801,7 @@ export default function PersonalCategoriesClient({
                 )
               }
               title="Próximo mês"
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+              className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-100 hover:bg-white/10 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -811,7 +811,7 @@ export default function PersonalCategoriesClient({
             <button
               type="button"
               onClick={() => setSelectedMonth(currentMonthKey)}
-              className="px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 border border-zinc-800 text-indigo-300 hover:bg-zinc-800 transition-colors"
+              className="px-3.5 py-2 rounded-full text-xs font-medium bg-[#18181b] border border-white/10 text-[#b695f8] hover:bg-white/10 transition-colors"
             >
               Mês atual
             </button>
@@ -822,10 +822,10 @@ export default function PersonalCategoriesClient({
             onClick={() =>
               setSelectedMonth((prev) => (prev === 'all' ? currentMonthKey : 'all'))
             }
-            className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+            className={`px-3.5 py-2 rounded-full text-xs font-medium border transition-colors ${
               selectedMonth === 'all'
-                ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
+                ? 'bg-[#b695f8]/15 border-[#b695f8]/40 text-[#d4c0fc]'
+                : 'bg-[#18181b] border-white/10 text-zinc-400 hover:text-zinc-100 hover:bg-white/10'
             }`}
           >
             Todo período
@@ -834,7 +834,8 @@ export default function PersonalCategoriesClient({
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-600/20 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-transform active:scale-[0.98]"
+            style={{ background: 'oklch(0.89 0.2 128)', color: '#18240c' }}
           >
             <Plus className="w-4 h-4" />
             <span>Nova Categoria</span>
@@ -842,41 +843,44 @@ export default function PersonalCategoriesClient({
         </div>
       </div>
 
-      {/* ─── BARRA DE SAÚDE DO ORÇAMENTO ─── */}
-      <div className="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Orçado */}
-          <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-4 space-y-1">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+      {/* ─── BARRA DE SAÚDE DO ORÇAMENTO BENTO ─── */}
+      <div className="bg-[#18181b] border border-white/10 rounded-[26px] p-5 sm:p-6 space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {/* Orçado (Destaque Lilás) */}
+          <div
+            className="rounded-[20px] p-4 space-y-1"
+            style={{ background: 'oklch(0.74 0.12 300)', color: '#1e1130' }}
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-wider opacity-75">
               {selectedMonth === 'all' ? 'Soma das metas mensais' : 'Orçado no mês'}
             </span>
-            <p className="text-xl sm:text-2xl font-bold text-zinc-100 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums">
               {formatVal(enriched.totalBudgetActive)}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs font-medium opacity-75">
               {categories.length} {categories.length === 1 ? 'categoria ativa' : 'categorias ativas'}
             </p>
           </div>
 
           {/* Gasto */}
-          <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-4 space-y-1">
+          <div className="bg-[#121214] border border-white/[0.08] rounded-[20px] p-4 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                 Gasto no período
               </span>
               <span
-                className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                className={`text-xs font-semibold font-mono px-2.5 py-0.5 rounded-full tabular-nums ${
                   enriched.totalPct >= 100
-                    ? 'bg-rose-500/15 text-rose-400'
+                    ? 'bg-[#b695f8]/20 text-[#d4c0fc]'
                     : enriched.totalPct >= 75
-                    ? 'bg-amber-500/15 text-amber-400'
-                    : 'bg-emerald-500/15 text-emerald-400'
+                    ? 'bg-amber-500/15 text-amber-300'
+                    : 'bg-[#c8f560]/12 text-[#c8f560]'
                 }`}
               >
                 {valuesHidden ? '••%' : `${enriched.totalPct}% do teto`}
               </span>
             </div>
-            <p className="text-xl sm:text-2xl font-bold text-zinc-100 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold text-white font-mono tabular-nums">
               {formatVal(enriched.totalSpentActive)}
             </p>
             <p className="text-xs text-zinc-500">
@@ -886,13 +890,13 @@ export default function PersonalCategoriesClient({
           </div>
 
           {/* Disponível / Estouro */}
-          <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-4 space-y-1">
+          <div className="bg-[#121214] border border-white/[0.08] rounded-[20px] p-4 space-y-1">
             <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
               {enriched.totalRemainingActive >= 0 ? 'Disponível no teto' : 'Acima do orçado'}
             </span>
             <p
-              className={`text-xl sm:text-2xl font-bold tabular-nums ${
-                enriched.totalRemainingActive >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${
+                enriched.totalRemainingActive >= 0 ? 'text-[#c8f560]' : 'text-[#b695f8]'
               }`}
             >
               {formatVal(Math.abs(enriched.totalRemainingActive))}
@@ -1068,14 +1072,14 @@ export default function PersonalCategoriesClient({
 
       {/* ─── GRID DE CARDS DE CATEGORIAS ─── */}
       {visibleItems.length === 0 ? (
-        <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-12 text-center space-y-2">
+        <div className="bg-[#18181b] border border-white/10 rounded-[24px] p-12 text-center space-y-2">
           <p className="text-sm font-medium text-zinc-300">Nenhuma categoria encontrada</p>
           <p className="text-xs text-zinc-500">
             Ajuste sua busca ou crie uma nova categoria personalizada.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {visibleItems.map((item) => {
             const { category: cat, spentActive, limitActive, remainingActive, pct, txCount, dotClass } =
               item;
@@ -1086,19 +1090,19 @@ export default function PersonalCategoriesClient({
               Boolean(paceInfo) && !isOver && pct > (paceInfo?.pacePct ?? 100) + 5 && spentActive > 0;
 
             const barColor = isOver
-              ? 'bg-rose-500'
+              ? 'bg-[#b695f8]'
               : isWarning
-              ? 'bg-amber-500'
-              : 'bg-emerald-500';
+              ? 'bg-amber-400'
+              : 'bg-[#c8f560]';
 
             return (
               <div
                 key={cat.id}
                 onClick={() => setDrawerState({ kind: 'category', categoryId: cat.id })}
-                className={`group relative rounded-2xl border bg-zinc-900/80 p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all hover:-translate-y-0.5 hover:bg-zinc-900 ${
+                className={`group relative rounded-[24px] border bg-[#18181b] p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all hover:-translate-y-0.5 ${
                   isOver
-                    ? 'border-rose-500/35 hover:border-rose-500/60'
-                    : 'border-zinc-800 hover:border-zinc-700'
+                    ? 'border-[#b695f8]/40 hover:border-[#b695f8]/70'
+                    : 'border-white/10 hover:border-white/25'
                 }`}
               >
                 {/* Cabeçalho do Card */}

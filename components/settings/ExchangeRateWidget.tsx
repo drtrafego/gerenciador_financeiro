@@ -50,12 +50,12 @@ export function ExchangeRateWidget({ rate, cronSecret }: ExchangeRateWidgetProps
     parseFloat(v).toLocaleString('es-AR', { minimumFractionDigits: 2 });
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5 space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="rounded-[24px] border border-white/10 bg-[#18181b] p-5 space-y-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-medium text-white">Cotações do Dia</h3>
+          <h3 className="text-sm font-semibold text-white">Cotações do Dia</h3>
           {ageMin !== null && (
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5 font-mono tabular-nums">
               Última atualização há {ageMin} min
               {rate?.source && <> · via {rate.source}</>}
             </p>
@@ -64,7 +64,7 @@ export function ExchangeRateWidget({ rate, cronSecret }: ExchangeRateWidgetProps
         <button
           onClick={handleUpdate}
           disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] transition-colors disabled:opacity-50"
         >
           <RefreshCcw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           {loading ? 'Atualizando...' : 'Atualizar Agora'}
@@ -84,22 +84,22 @@ export function ExchangeRateWidget({ rate, cronSecret }: ExchangeRateWidgetProps
       )}
 
       {rate ? (
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-lg bg-zinc-800 p-3 text-center">
-            <p className="text-xs text-zinc-500 mb-1">USD → BRL</p>
-            <p className="text-base font-bold text-white">{fmtBrl(rate.usdBrl)}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-white/[0.06] bg-[#121214] p-3.5 text-center">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">USD → BRL</p>
+            <p className="text-base font-bold text-white font-mono tabular-nums">{fmtBrl(rate.usdBrl)}</p>
           </div>
-          <div className="rounded-lg bg-zinc-800 p-3 text-center">
-            <p className="text-xs text-zinc-500 mb-1">USD → ARS</p>
-            <p className="text-base font-bold text-white">$ {fmtArs(rate.usdArs)}</p>
+          <div className="rounded-2xl border border-white/[0.06] bg-[#121214] p-3.5 text-center">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">USD → ARS</p>
+            <p className="text-base font-bold text-white font-mono tabular-nums">$ {fmtArs(rate.usdArs)}</p>
           </div>
-          <div className="rounded-lg bg-zinc-800 p-3 text-center">
-            <p className="text-xs text-zinc-500 mb-1">ARS → BRL</p>
-            <p className="text-base font-bold text-white">{parseFloat(rate.arsBrl).toFixed(4)}</p>
+          <div className="rounded-2xl border border-white/[0.06] bg-[#121214] p-3.5 text-center">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">ARS → BRL</p>
+            <p className="text-base font-bold text-white font-mono tabular-nums">{parseFloat(rate.arsBrl).toFixed(4)}</p>
           </div>
         </div>
       ) : (
-        <div className="rounded-lg bg-zinc-800 p-4 text-center">
+        <div className="rounded-2xl border border-white/[0.06] bg-[#121214] p-4 text-center">
           <p className="text-sm text-zinc-400">Nenhuma cotação registrada</p>
           <p className="text-xs text-zinc-500 mt-1">
             Clique em "Atualizar Agora" para buscar a cotação atual

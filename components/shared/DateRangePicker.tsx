@@ -167,7 +167,7 @@ export default function DateRangePicker({ from, to }: Props) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 h-10 sm:h-auto text-sm text-zinc-200 hover:bg-zinc-700 transition-colors"
+        className="flex items-center gap-2 rounded-full border border-white/10 bg-[#18181b] px-3.5 py-2 h-9 sm:h-auto text-xs font-mono text-zinc-200 hover:bg-white/10 transition-colors"
       >
         <CalendarIcon className="h-4 w-4 text-zinc-400" />
         {label}

@@ -24,7 +24,7 @@ export default function CurrencyPreference({ current }: { current: Currency }) {
   };
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+    <div className="bg-[#18181b] border border-white/10 rounded-[24px] p-5 sm:p-6">
       <p className="text-sm font-semibold text-zinc-200 mb-1">Moeda de Exibição do Dashboard</p>
       <p className="text-xs text-zinc-500 mb-4">
         Todos os valores serão convertidos para a moeda selecionada.
@@ -34,16 +34,16 @@ export default function CurrencyPreference({ current }: { current: Currency }) {
           <button
             key={c.code}
             onClick={() => setSelected(c.code)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-lg border transition-all text-left w-full
+            className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all text-left w-full
               ${selected === c.code
-                ? "border-indigo-500 bg-indigo-600/10"
-                : "border-zinc-700 bg-zinc-800/40 hover:border-zinc-600"}`}
+                ? "border-[#c8f560]/60 bg-[#c8f560]/10"
+                : "border-white/10 bg-[#121214] hover:border-white/25"}`}
           >
             <div
               className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0
-                ${selected === c.code ? "border-indigo-500" : "border-zinc-600"}`}
+                ${selected === c.code ? "border-[#c8f560]" : "border-zinc-600"}`}
             >
-              {selected === c.code && <div className="w-2 h-2 rounded-full bg-indigo-500" />}
+              {selected === c.code && <div className="w-2 h-2 rounded-full bg-[#c8f560]" />}
             </div>
             <div>
               <p className="text-sm font-medium text-zinc-200">{c.code} — {c.label}</p>
@@ -55,7 +55,8 @@ export default function CurrencyPreference({ current }: { current: Currency }) {
       <button
         onClick={handleSave}
         disabled={pending || selected === current}
-        className="px-5 py-2 text-sm rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors disabled:opacity-40"
+        className="px-5 py-2 text-xs rounded-full font-semibold transition-transform active:scale-[0.98] disabled:opacity-40"
+        style={{ background: "oklch(0.89 0.2 128)", color: "#18240c" }}
       >
         {pending ? "Salvando..." : "Salvar Preferência"}
       </button>

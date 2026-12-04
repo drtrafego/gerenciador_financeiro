@@ -23,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <ProfileProvider>
       <ValuesVisibilityProvider>
         <SidebarProvider>
-          <div className="flex h-[100dvh] bg-zinc-950 text-zinc-100 overflow-hidden">
+          <div className="flex h-[100dvh] bg-[#0d0d0f] text-zinc-100 overflow-hidden">
             <Sidebar />
             <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
               <Header displayCurrency={displayCurrency} />

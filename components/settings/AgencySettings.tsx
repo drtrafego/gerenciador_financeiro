@@ -36,11 +36,11 @@ export default function AgencySettings({ name, email, cnpj, address, city }: Pro
   };
 
   const inputClass =
-    "bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:border-indigo-500 w-full";
+    "bg-[#121214] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-[#c8f560]/60 transition-colors w-full";
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-      <p className="text-sm font-semibold text-zinc-200 mb-4">Dados da Empresa (aparecem nos recibos)</p>
+    <div className="bg-[#18181b] border border-white/10 rounded-[24px] p-5">
+      <p className="text-sm font-semibold text-white mb-4">Dados da Empresa (aparecem nos recibos)</p>
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
@@ -84,7 +84,7 @@ export default function AgencySettings({ name, email, cnpj, address, city }: Pro
         <button
           onClick={handleSave}
           disabled={pending}
-          className="mt-1 px-5 py-2 w-fit text-sm rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors disabled:opacity-50"
+          className="mt-1 px-5 py-2 w-fit text-sm rounded-full bg-[#c8f560] hover:bg-[#d8fa82] text-[#18240c] font-semibold transition-colors disabled:opacity-50"
         >
           {saved ? "✓ Salvo!" : pending ? "Salvando..." : "Salvar Alterações"}
         </button>

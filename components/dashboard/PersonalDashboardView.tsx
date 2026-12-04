@@ -306,6 +306,8 @@ export default function PersonalDashboardView({
   const [showOnlyExpenses, setShowOnlyExpenses] = useState<boolean>(true);
   const [showManualModal, setShowManualModal] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [hoverPfSplit, setHoverPfSplit] = useState<string | null>(null);
+  const [hoverPfAlloc, setHoverPfAlloc] = useState<string | null>(null);
 
   // Sincroniza estado se initialTransactions ou initialCategories mudarem via SSR
   useEffect(() => {
@@ -551,6 +553,25 @@ export default function PersonalDashboardView({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'delete', id })
+    }).catch(console.warn);
+  };
+
+  const handleQuickRecategorize = (tx: PersonalTransaction, nextCatNamePt: string) => {
+    const targetCat = categories.find(c => c.namePt === nextCatNamePt);
+    if (!targetCat) return;
+    const nextSub = targetCat.subcategories?.[0] || targetCat.namePt;
+    const updatedTx: PersonalTransaction = {
+      ...tx,
+      category: targetCat.namePt,
+      subcategory: nextSub,
+    };
+    const updated = transactions.map(t => (t.id === tx.id ? updatedTx : t));
+    saveTransactions(updated);
+
+    fetch('/api/personal/transactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update', transaction: updatedTx })
     }).catch(console.warn);
   };
 
@@ -920,60 +941,50 @@ export default function PersonalDashboardView({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-10">
-      {/* Banner Superior com Ações */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-gradient-to-r from-purple-950 via-zinc-900 to-indigo-950 p-6 rounded-2xl border border-purple-500/20 shadow-xl">
+    <div className="space-y-5 animate-in fade-in duration-300 pb-10">
+      {/* Banner Superior Bento */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-[26px] border border-white/10 bg-[#18181b] p-5 sm:p-6">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              {dict.dashboard.title}
-            </h2>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <Cloud size={12} />
-              <span>Nuvem Unificada (Amanda & Gastão)</span>
-            </span>
-            {currentUser && (
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                currentUser.role === 'Amanda'
-                  ? 'bg-pink-500/20 text-pink-300 border-pink-500/30'
-                  : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
-              }`}>
-                <span>{currentUser.role === 'Amanda' ? '👩' : '👨'}</span>
-                <span>Conectado como: {currentUser.name || currentUser.role}</span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
+              Olá,{" "}
+              <span style={{ color: "oklch(0.74 0.12 300)" }}>
+                {currentUser?.name || currentUser?.role || "Família"}
               </span>
-            )}
+            </h2>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-[#c8f560]/12 text-[#c8f560] border border-[#c8f560]/25">
+              <Cloud size={11} />
+              <span>Nuvem Amanda & Gastão</span>
+            </span>
             {lastSyncTime && (
-              <span className="text-[11px] text-zinc-400 font-mono hidden sm:inline">
-                • Sincronizado às {lastSyncTime}
+              <span className="text-[11px] text-zinc-500 font-mono hidden sm:inline">
+                · {lastSyncTime}
               </span>
             )}
           </div>
-          <p className="text-xs text-zinc-300">
-            Acompanhe o controle financeiro pessoal, despesas dos titulares e dependentes familiares.
+          <p className="text-xs sm:text-sm text-zinc-400">
+            Controle pessoal consolidado em {activeCurrency} · titulares, filhos e metas mensais
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
             onClick={handleManualCloudSync}
             disabled={isCloudSyncing}
-            className={`flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs border transition-all ${
-              isCloudSyncing
-                ? "bg-purple-900/50 border-purple-500/50 text-purple-200 animate-pulse"
-                : "bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-700"
-            }`}
-            title="Sincronizar todas as anotações de Amanda e Gastão com o banco na nuvem"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full font-medium text-xs border border-white/10 bg-white/[0.04] hover:bg-white/10 text-zinc-200 transition-colors"
+            title="Sincronizar anotações com o banco na nuvem"
           >
-            <RefreshCw size={14} className={isCloudSyncing ? "animate-spin text-purple-400" : "text-emerald-400"} />
-            <span>{isCloudSyncing ? "Sincronizando..." : "Sincronizar Nuvem"}</span>
+            <RefreshCw size={13} className={isCloudSyncing ? "animate-spin text-[#b695f8]" : "text-[#c8f560]"} />
+            <span>{isCloudSyncing ? "Sincronizando..." : "Sincronizar"}</span>
           </button>
 
           <Link
             href="/scan"
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg shadow-purple-600/20 transition-all w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-semibold text-xs transition-transform active:scale-[0.98]"
+            style={{ background: "oklch(0.74 0.12 300)", color: "#1e1130" }}
           >
-            <Sparkles size={15} />
-            <span>Escanear Comprovante / Extrato</span>
+            <Sparkles size={14} />
+            <span>Escanear Cupom IA</span>
           </Link>
 
           <button
@@ -985,43 +996,36 @@ export default function PersonalDashboardView({
               setChildTag(currentUser?.role || '');
               setShowManualModal(true);
             }}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs border border-zinc-700 transition-all w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-semibold text-xs transition-transform active:scale-[0.98]"
+            style={{ background: "oklch(0.89 0.2 128)", color: "#18240c" }}
           >
-            <Plus size={15} />
-            <span>Lançar Manualmente</span>
+            <Plus size={14} />
+            <span>Novo Gasto</span>
           </button>
         </div>
       </div>
 
-      {/* SELETOR DE DATAS IDÊNTICO AO DA EMPRESA (PERIODBAR) */}
+      {/* PeriodBar + Câmbio Blue */}
       <PeriodBar from={from} to={to}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="text-xs text-zinc-400 font-mono">
-            Exibindo <strong className="text-purple-300">{filteredTransactions.length}</strong> de {transactions.length} lançamentos
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-zinc-950 px-2.5 py-1 rounded-lg border border-zinc-800 text-xs">
-            <span className="text-zinc-400">💱 Câmbio Blue:</span>
-            <span className="font-mono font-bold text-amber-300">
-              1 R$ = {typeof customArsPerBrl === 'number' ? (Number.isInteger(customArsPerBrl) ? customArsPerBrl : customArsPerBrl.toFixed(2)) : customArsPerBrl} ARS
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 bg-[#18181b] px-3 py-1.5 rounded-full border border-white/10 text-xs">
+            <span className="text-zinc-400">Blue:</span>
+            <span className="font-mono font-semibold text-zinc-100 tabular-nums">
+              1 BRL = {typeof customArsPerBrl === 'number' ? (Number.isInteger(customArsPerBrl) ? customArsPerBrl : customArsPerBrl.toFixed(2)) : customArsPerBrl} ARS
             </span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold ${
-              isAutoRate 
-                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" 
-                : "bg-blue-500/10 text-blue-300 border border-blue-500/20"
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+              isAutoRate
+                ? "bg-[#c8f560]/12 text-[#c8f560]"
+                : "bg-[#b695f8]/15 text-[#b695f8]"
             }`}>
-              {isAutoRate ? "🌐 Dólar Blue Ao Vivo" : "✏️ Manual"}
+              {isAutoRate ? "Ao vivo" : "Manual"}
             </span>
             <button
               type="button"
               onClick={() => {
                 const oficialStr = liveRates?.arsPerBrlOficial ? `${liveRates.arsPerBrlOficial} ARS` : "291.99 ARS";
                 const blueStr = liveRates?.arsPerBrlBlue ? `${liveRates.arsPerBrlBlue} ARS` : "300.35 ARS";
-                const promptMsg = `Cotações da Internet em tempo real:
-• Câmbio Oficial Blue (Dia a dia): ${blueStr}
-• Banco Central BCRA Oficial: ${oficialStr}
-
-Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da internet):`;
+                const promptMsg = `Cotações da Internet em tempo real:\n• Câmbio Oficial Blue (Dia a dia): ${blueStr}\n• Banco Central BCRA Oficial: ${oficialStr}\n\nDigite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo):`;
                 const input = prompt(promptMsg, isAutoRate ? "auto" : String(customArsPerBrl));
                 if (input !== null) {
                   const cleaned = input.trim().toLowerCase();
@@ -1029,9 +1033,7 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
                     localStorage.removeItem("pf_custom_ars_brl");
                     localStorage.setItem("pf_ars_rate_mode", "auto");
                     setIsAutoRate(true);
-                    if (liveRates?.arsPerBrlBlue) {
-                      setCustomArsPerBrl(liveRates.arsPerBrlBlue);
-                    }
+                    if (liveRates?.arsPerBrlBlue) setCustomArsPerBrl(liveRates.arsPerBrlBlue);
                   } else if (cleaned === "oficial") {
                     const rate = liveRates?.arsPerBrlOficial || 291.99;
                     localStorage.setItem("pf_custom_ars_brl", String(rate));
@@ -1049,155 +1051,299 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
                   }
                 }
               }}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors ml-0.5"
-              title="Ajustar ou alternar cotação oficial da internet"
+              className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              title="Ajustar cotação ARS/BRL"
             >
               <Pencil size={11} />
             </button>
           </div>
 
-          {/* Destaque do Total Geral no Seletor de Período */}
-          <div className="flex items-center gap-2 bg-rose-500/15 border border-rose-500/30 px-3 py-1 rounded-lg text-xs shadow-sm">
-            <span className="text-zinc-400 font-semibold uppercase text-[10px] tracking-wider">Total de Gastos:</span>
-            <span className="font-mono font-bold text-rose-400 text-sm">{maskBRL(totalExpensesBRL)}</span>
-            {activeCurrency !== 'ARS' && totalExpensesARS > 0 && !valuesHidden && (
-              <span className="text-[10px] text-zinc-500 font-mono hidden sm:inline">
-                ($ {totalExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS)
-              </span>
-            )}
-          </div>
+          <span className="text-[11px] text-zinc-500 font-mono px-2">
+            {filteredTransactions.length}/{transactions.length} lançamentos
+          </span>
         </div>
       </PeriodBar>
 
-      {/* Cards de Métricas Principais (Foco em Despesas Reais) - NO TOPO DO DASHBOARD */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        {/* Total Despesas Família */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-rose-500/30 bg-gradient-to-br from-zinc-900 via-zinc-900 to-rose-950/30 shadow-lg shadow-rose-950/20 space-y-2 ring-1 ring-rose-500/20">
-          <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-bold uppercase tracking-wider text-[10px] text-rose-300 flex items-center gap-1">
-              <span>💳</span> Total Família
-            </span>
-            <div className="p-1.5 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
-              <ArrowDownRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono text-rose-400 tracking-tight">
-            {maskBRL(totalExpensesBRL)}
-          </p>
-          <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono pt-0.5">
-            <span>
-              {valuesHidden ? '••••••' : `$ ${totalExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`}
-            </span>
-            <span className="px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-sans font-semibold">
-              {filteredTransactions.filter(t => t.type === 'expense').length} txs
-            </span>
-          </div>
-        </div>
+      {/* ─── GRADE BENTO PRINCIPAL (4 COLUNAS) ─── */}
+      {(() => {
+        const totalBudgetActive = categories.reduce((s, c) => s + convertToActive(c.limit || 0, 'BRL'), 0);
+        const budgetUsedPct = totalBudgetActive > 0 ? Math.min(100, Math.round((totalExpensesBRL / totalBudgetActive) * 100)) : 0;
+        const splitItems = [
+          { key: 'Amanda', label: 'Amanda', val: amandaExpensesBRL, count: amandaTxCount, hex: '#f472b6' },
+          { key: 'Gastão', label: 'Gastão', val: gastaoExpensesBRL, count: gastaoTxCount, hex: '#818cf8' },
+          { key: 'Filhos', label: 'Filhos & Colégio', val: schoolExpensesBRL, count: schoolExpenses.length, hex: '#fbbf24' },
+          { key: 'Casa', label: 'Casa & Geral', val: sharedExpensesBRL, count: sharedExpenses.length, hex: '#c8f560' },
+        ];
+        const topPie = pieChartData.slice(0, 5);
+        const topPieSum = pieChartData.reduce((s, x) => s + x.value, 0);
 
-        {/* Gastos Amanda */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-pink-500/20 bg-gradient-to-br from-zinc-900 to-pink-950/20 space-y-2">
-          <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold uppercase tracking-wider text-[10px] text-pink-300">👩 Amanda</span>
-            <div className="p-1.5 rounded-xl bg-pink-500/10 text-pink-400 border border-pink-500/20">
-              <User className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono text-pink-400">
-            {maskBRL(amandaExpensesBRL)}
-          </p>
-          <p className="text-[10px] text-zinc-400 font-mono">
-            {valuesHidden ? '••••••' : `$ ${amandaExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`} ({amandaTxCount} txs)
-          </p>
-        </div>
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            {/* Tile 1 (2 cols): Total Família + MoM + Divisão Segmentada */}
+            <section className="md:col-span-2 rounded-[26px] border border-white/10 bg-[#18181b] p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                    Total gasto no período
+                  </p>
+                  <p className="text-3xl sm:text-4xl font-bold font-mono text-white tabular-nums tracking-tight mt-0.5">
+                    {maskBRL(totalExpensesBRL)}
+                  </p>
+                  {activeCurrency !== 'ARS' && totalExpensesARS > 0 && !valuesHidden && (
+                    <p className="text-xs font-mono text-zinc-500 mt-1">
+                      $ {totalExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS
+                    </p>
+                  )}
+                </div>
 
-        {/* Gastos Gastão */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-zinc-900 to-indigo-950/20 space-y-2">
-          <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold uppercase tracking-wider text-[10px] text-indigo-300">👨 Gastão</span>
-            <div className="p-1.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              <User className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono text-indigo-400">
-            {maskBRL(gastaoExpensesBRL)}
-          </p>
-          <p className="text-[10px] text-zinc-400 font-mono">
-            {valuesHidden ? '••••••' : `$ ${gastaoExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`} ({gastaoTxCount} txs)
-          </p>
-        </div>
+                <div className="text-left sm:text-right space-y-1">
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-mono font-semibold"
+                    style={
+                      momExpensesDiffBRL <= 0
+                        ? { background: 'oklch(0.89 0.2 128 / 0.14)', color: 'oklch(0.89 0.2 128)' }
+                        : { background: 'oklch(0.74 0.12 300 / 0.18)', color: 'oklch(0.82 0.12 300)' }
+                    }
+                  >
+                    {momExpensesDiffBRL <= 0 ? <TrendingDown size={13} /> : <TrendingUp size={13} />}
+                    {valuesHidden
+                      ? '••%'
+                      : `${momExpensesDiffBRL <= 0 ? '−' : '+'}${Math.abs(momExpensesPct).toFixed(1)}% vs mês ant.`}
+                  </span>
+                  <p className="text-[11px] text-zinc-500 font-mono">
+                    {filteredTransactions.filter(t => t.type === 'expense').length} despesas no filtro
+                  </p>
+                </div>
+              </div>
 
-        {/* Escola & Filhos (Colegio Misericordia + Futebol All Boys) */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-zinc-900 to-amber-950/20 space-y-2">
-          <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold uppercase tracking-wider text-[10px] text-amber-300">🎒 Filhos & Colégio</span>
-            <div className="p-1.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-              <Baby className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono text-amber-400">
-            {maskBRL(schoolExpensesBRL)}
-          </p>
-          <p className="text-[10px] text-zinc-400 font-mono">
-            {valuesHidden ? '••••••' : `$ ${schoolExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`} ({schoolExpenses.length} txs)
-          </p>
-        </div>
+              {/* Barra segmentada por quem gastou */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                  <span>Divisão familiar (clique para filtrar)</span>
+                  {hoverPfSplit && (() => {
+                    const item = splitItems.find(i => i.key === hoverPfSplit);
+                    if (!item) return null;
+                    return (
+                      <span className="font-mono text-zinc-200">
+                        {item.label}: {maskBRL(item.val)} ({item.count} txs)
+                      </span>
+                    );
+                  })()}
+                </div>
 
-        {/* Casa & Compartilhado */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-zinc-900 to-emerald-950/20 space-y-2">
-          <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold uppercase tracking-wider text-[10px] text-emerald-300">🏠 Casa & Compartilhado</span>
-            <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <Building2 className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-xl sm:text-2xl font-bold font-mono text-emerald-400">
-            {maskBRL(sharedExpensesBRL)}
-          </p>
-          <p className="text-[10px] text-zinc-400 font-mono">
-            {valuesHidden ? '••••••' : `$ ${sharedExpensesARS.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`} ({sharedExpenses.length} txs)
-          </p>
-        </div>
-      </div>
+                {totalExpensesBRL > 0 ? (
+                  <div
+                    className="flex gap-1 h-7"
+                    onMouseLeave={() => setHoverPfSplit(null)}
+                  >
+                    {splitItems.filter(i => i.val > 0).map(item => {
+                      const pct = (item.val / totalExpensesBRL) * 100;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onMouseEnter={() => setHoverPfSplit(item.key)}
+                          onClick={() => setSelectedMember(prev => prev === item.key ? 'all' : item.key)}
+                          style={{
+                            flexBasis: `${Math.max(pct, 5)}%`,
+                            background: item.hex,
+                            opacity: hoverPfSplit === null || hoverPfSplit === item.key ? 1 : 0.3,
+                          }}
+                          className="rounded-lg h-full transition-opacity"
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="h-7 rounded-lg bg-zinc-900 border border-white/5" />
+                )}
 
-      {/* Grid das Pessoas Titulares e Filhos */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  {splitItems.map(item => {
+                    const active = selectedMember === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setSelectedMember(prev => prev === item.key ? 'all' : item.key)}
+                        className={`text-left rounded-2xl px-3 py-2 border transition-colors ${
+                          active
+                            ? 'bg-white/10 border-white/25'
+                            : 'bg-white/[0.02] border-white/[0.06] hover:border-white/15'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 text-[10px] text-zinc-400">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ background: item.hex }} />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold font-mono text-white tabular-nums mt-0.5 truncate">
+                          {maskBRL(item.val)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* Tile 2 (1 col): Cartão Destaque Orçamento Familiar (Acento Lilás) */}
+            <section
+              className="rounded-[26px] p-5 flex flex-col justify-between gap-4"
+              style={{ background: "oklch(0.74 0.12 300)", color: "#1e1130" }}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold opacity-80">Orçamento Mensal</h3>
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold font-mono"
+                  style={{ background: "rgba(30, 17, 48, 0.12)" }}
+                >
+                  {categories.length} categ.
+                </span>
+              </div>
+
+              <div>
+                <p className="text-4xl font-bold font-mono tabular-nums tracking-tight leading-none">
+                  {valuesHidden ? "••%" : `${budgetUsedPct}%`}
+                </p>
+                <p className="text-xs font-medium opacity-75 mt-1.5 font-mono">
+                  de {maskBRL(totalBudgetActive)} orçados
+                </p>
+                <div
+                  className="h-1.5 rounded-full mt-3 overflow-hidden"
+                  style={{ background: "rgba(30, 17, 48, 0.15)" }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{ width: `${budgetUsedPct}%`, background: "#1e1130" }}
+                  />
+                </div>
+              </div>
+
+              <div
+                className="rounded-2xl p-3 text-xs space-y-1.5"
+                style={{ background: "rgba(30, 17, 48, 0.09)" }}
+              >
+                <div className="flex justify-between gap-2">
+                  <span className="opacity-75">Top #1</span>
+                  <span className="font-semibold truncate">{topCategoryName || "—"}</span>
+                </div>
+                {topSingleExpense && (
+                  <div className="flex justify-between gap-2">
+                    <span className="opacity-75">Maior gasto</span>
+                    <span className="font-mono font-semibold truncate">{maskBRL(topSingleExpenseBRL)}</span>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href="/personal-categories"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-transform active:scale-[0.98]"
+                style={{ background: "#1e1130", color: "oklch(0.84 0.12 300)" }}
+              >
+                <span>Gerenciar Categorias</span>
+                <ArrowUpRight size={14} />
+              </Link>
+            </section>
+
+            {/* Tile 3 (1 col): Alocação por Categoria (Bento) */}
+            <section className="rounded-[26px] border border-white/10 bg-[#18181b] p-5 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium text-zinc-400">Alocação por categoria</h3>
+                  <span className="text-[11px] font-mono text-zinc-500">Top 5</span>
+                </div>
+
+                {topPieSum > 0 ? (
+                  <div
+                    className="flex gap-1 h-7 mt-3"
+                    onMouseLeave={() => setHoverPfAlloc(null)}
+                  >
+                    {topPie.map((entry, idx) => {
+                      const share = (entry.value / topPieSum) * 100;
+                      const hex = CATEGORY_PIE_COLORS[idx % CATEGORY_PIE_COLORS.length];
+                      return (
+                        <div
+                          key={entry.name}
+                          onMouseEnter={() => setHoverPfAlloc(entry.name)}
+                          title={`${entry.name}: ${maskBRL(entry.value)}`}
+                          style={{
+                            flexBasis: `${Math.max(share, 6)}%`,
+                            background: hex,
+                            opacity: hoverPfAlloc === null || hoverPfAlloc === entry.name ? 1 : 0.28,
+                          }}
+                          className="rounded-lg h-full transition-opacity"
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="h-7 mt-3 rounded-lg bg-zinc-900 border border-white/5" />
+                )}
+              </div>
+
+              <ul className="space-y-2 text-xs">
+                {topPie.map((entry, idx) => {
+                  const hex = CATEGORY_PIE_COLORS[idx % CATEGORY_PIE_COLORS.length];
+                  const share = topPieSum > 0 ? (entry.value / topPieSum) * 100 : 0;
+                  const matchingCat = categories.find(c => matchesCategory(entry.name, c.namePt, c.nameEs));
+                  return (
+                    <li
+                      key={entry.name}
+                      onMouseEnter={() => setHoverPfAlloc(entry.name)}
+                      onMouseLeave={() => setHoverPfAlloc(null)}
+                      onClick={() => matchingCat && setSelectedCategoryId(matchingCat.id)}
+                      className="flex items-center justify-between gap-2 cursor-pointer hover:text-white transition-opacity"
+                      style={{ opacity: hoverPfAlloc === null || hoverPfAlloc === entry.name ? 1 : 0.45 }}
+                    >
+                      <span className="flex items-center gap-2 min-w-0 truncate text-zinc-300">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: hex }} />
+                        <span className="truncate">{entry.emoji} {entry.name}</span>
+                      </span>
+                      <span className="font-mono tabular-nums text-zinc-400 shrink-0">
+                        {valuesHidden ? "••%" : `${share.toFixed(1)}%`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </div>
+        );
+      })()}
+
+      {/* Grid das Pessoas Titulares e Filhos (Bento Clean) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {/* CARD 1: Titulares */}
-        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-900/80 space-y-3">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+        <div className="p-5 rounded-[24px] border border-white/10 bg-[#18181b] space-y-3">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
             <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-purple-400" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Gastos dos Titulares</h3>
+              <User className="w-4 h-4 text-[#b695f8]" />
+              <h3 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">Titulares</h3>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] bg-purple-500/10 text-purple-300 border border-purple-500/20 px-2 py-0.5 rounded-full font-bold font-mono">
-                Total Titulares: {maskBRL(totalTitularesBRL)}
-              </span>
-            </div>
+            <span className="text-[11px] bg-[#b695f8]/15 text-[#d4c0fc] border border-[#b695f8]/25 px-2.5 py-0.5 rounded-full font-semibold font-mono tabular-nums">
+              {maskBRL(totalTitularesBRL)}
+            </span>
           </div>
 
           {parentsList.length === 0 ? (
-            <div className="p-4 rounded-xl bg-zinc-950 border border-dashed border-zinc-800 text-center space-y-1">
+            <div className="p-4 rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-center space-y-1">
               <p className="text-xs font-semibold text-zinc-400">Nenhum titular cadastrado ainda</p>
-              <p className="text-[11px] text-zinc-500">Cadastre os titulares nas configurações para atribuir gastos individualmente.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
               {parentsList.map((parent) => {
                 const parentExpensesActive = filteredTransactions
                   .filter(t => t.childTag === parent && t.type === 'expense')
                   .reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0);
-
                 const parentTxCount = filteredTransactions.filter(t => t.childTag === parent).length;
 
                 return (
-                  <div key={parent} className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-1">
+                  <div key={parent} className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-zinc-300 flex items-center gap-1">
-                        <span>👤</span> {parent}
-                      </span>
+                      <span className="text-xs font-semibold text-zinc-200">{parent}</span>
                       <span className="text-[10px] text-zinc-500 font-mono">{parentTxCount} txs</span>
                     </div>
-                    <p className="text-sm font-bold font-mono text-purple-300">
+                    <p className="text-sm font-bold font-mono text-white tabular-nums">
                       {maskBRL(parentExpensesActive)}
                     </p>
                   </div>
@@ -1208,86 +1354,62 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
         </div>
 
         {/* CARD 2: Filhos & Dependentes */}
-        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-900/80 space-y-3">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+        <div className="p-5 rounded-[24px] border border-white/10 bg-[#18181b] space-y-3">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
             <div className="flex items-center gap-2">
-              <Baby className="w-4 h-4 text-pink-400" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Gastos dos Filhos / Dependentes</h3>
+              <Baby className="w-4 h-4 text-[#f472b6]" />
+              <h3 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">Filhos & Colégio</h3>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] bg-pink-500/10 text-pink-300 border border-pink-500/20 px-2 py-0.5 rounded-full font-bold font-mono">
-                Total Filhos: {maskBRL(schoolExpensesBRL)}
+              <span className="text-[11px] bg-pink-500/15 text-pink-300 border border-pink-500/25 px-2.5 py-0.5 rounded-full font-semibold font-mono tabular-nums">
+                {maskBRL(schoolExpensesBRL)}
               </span>
-              <Link href="/settings" className="text-[10px] text-indigo-400 hover:underline font-semibold">
-                Gerenciar Filhos →
+              <Link href="/settings" className="text-[11px] text-zinc-400 hover:text-white">
+                Gerenciar →
               </Link>
             </div>
           </div>
 
           {childrenList.length === 0 ? (
             <div className="space-y-2">
-              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                    <span>🎒</span> Colegio Misericordia (Escola)
-                  </span>
-                  <span className="text-[10px] text-zinc-500 font-mono">
+              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-zinc-200">🎒 Colegio Misericordia</span>
+                  <p className="text-[10px] text-zinc-500 font-mono">
                     {filteredTransactions.filter(t => (t.merchant || '').includes('Misericordia') || (t.description || '').toLowerCase().includes('asociacion hijas')).length} mensalidades
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <p className="text-sm font-bold font-mono text-pink-400">
-                    {maskBRL(filteredTransactions.filter(t => (t.merchant || '').includes('Misericordia') || (t.description || '').toLowerCase().includes('asociacion hijas')).reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0))}
                   </p>
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    {valuesHidden ? '••••••' : `$ ${filteredTransactions.filter(t => (t.merchant || '').includes('Misericordia') || (t.description || '').toLowerCase().includes('asociacion hijas')).reduce((acc, t) => acc + t.amount, 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`}
-                  </span>
                 </div>
-                <p className="text-[10px] text-zinc-500">
-                  Mensalidades escolares dos filhos no período selecionado
+                <p className="text-sm font-bold font-mono text-pink-300 tabular-nums">
+                  {maskBRL(filteredTransactions.filter(t => (t.merchant || '').includes('Misericordia') || (t.description || '').toLowerCase().includes('asociacion hijas')).reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0))}
                 </p>
               </div>
-
-              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                    <span>⚽</span> All Boys (Futebol do Filho)
-                  </span>
-                  <span className="text-[10px] text-zinc-500 font-mono">
+              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-zinc-200">⚽ All Boys (Futebol)</span>
+                  <p className="text-[10px] text-zinc-500 font-mono">
                     {filteredTransactions.filter(t => (t.merchant || '').includes('All Boys') || (t.description || '').toLowerCase().includes('all boys')).length} pagamentos
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <p className="text-sm font-bold font-mono text-emerald-400">
-                    {maskBRL(filteredTransactions.filter(t => (t.merchant || '').includes('All Boys') || (t.description || '').toLowerCase().includes('all boys')).reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0))}
                   </p>
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    {valuesHidden ? '••••••' : `$ ${filteredTransactions.filter(t => (t.merchant || '').includes('All Boys') || (t.description || '').toLowerCase().includes('all boys')).reduce((acc, t) => acc + t.amount, 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ARS`}
-                  </span>
                 </div>
-                <p className="text-[10px] text-zinc-500">
-                  Escolinha e treinos de futebol do filho em Saavedra
+                <p className="text-sm font-bold font-mono text-[#c8f560] tabular-nums">
+                  {maskBRL(filteredTransactions.filter(t => (t.merchant || '').includes('All Boys') || (t.description || '').toLowerCase().includes('all boys')).reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0))}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
               {childrenList.map((child) => {
                 const childExpensesActive = filteredTransactions
                   .filter(t => t.childTag === child && t.type === 'expense')
                   .reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0);
-
                 const childTxCount = filteredTransactions.filter(t => t.childTag === child).length;
 
                 return (
-                  <div key={child} className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-1">
+                  <div key={child} className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-zinc-300 flex items-center gap-1">
-                        <span>👶</span> {child}
-                      </span>
+                      <span className="text-xs font-semibold text-zinc-200">{child}</span>
                       <span className="text-[10px] text-zinc-500 font-mono">{childTxCount} txs</span>
                     </div>
-                    <p className="text-sm font-bold font-mono text-pink-400">
+                    <p className="text-sm font-bold font-mono text-pink-300 tabular-nums">
                       {maskBRL(childExpensesActive)}
                     </p>
                   </div>
@@ -1298,87 +1420,14 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
         </div>
       </div>
 
-      {/* Cards de Métricas Comparativas MoM & Categoria Destaque */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Card MoM Comparativo */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-purple-950/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-purple-400" />
-              <span className="text-xs font-bold text-zinc-300">Comparativo Mês a Mês (MoM)</span>
-            </div>
-            <p className="text-sm font-semibold text-white">
-              {valuesHidden ? (
-                <span className="text-zinc-400 font-mono">••••••</span>
-              ) : momExpensesDiffBRL <= 0 ? (
-                <span className="text-emerald-400 flex items-center gap-1 font-mono">
-                  <TrendingDown size={16} />
-                  -{formatMoney(Math.abs(momExpensesDiffBRL))} (-{Math.abs(momExpensesPct).toFixed(1)}%)
-                </span>
-              ) : (
-                <span className="text-rose-400 flex items-center gap-1 font-mono">
-                  <TrendingUp size={16} />
-                  +{formatMoney(momExpensesDiffBRL)} (+{momExpensesPct.toFixed(1)}%)
-                </span>
-              )}
-            </p>
-            <p className="text-[11px] text-zinc-400">
-              {valuesHidden ? (
-                "Variação dos gastos em relação ao mês anterior."
-              ) : (
-                `Variação dos gastos em relação ao mês anterior (Mês Atual: ${maskBRL(currentMonthExpensesBRL)} vs Mês Anterior: ${maskBRL(prevMonthExpensesBRL)}).`
-              )}
-            </p>
-          </div>
-
-          <div className={`p-3 rounded-2xl border flex flex-col items-center justify-center flex-shrink-0 ${
-            momExpensesDiffBRL <= 0 
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-          }`}>
-            <span className="text-lg font-black font-mono">
-              {valuesHidden ? "••%" : momExpensesDiffBRL <= 0 ? `${Math.abs(momExpensesPct).toFixed(0)}%` : `+${momExpensesPct.toFixed(0)}%`}
-            </span>
-            <span className="text-[10px] font-bold uppercase">{momExpensesDiffBRL <= 0 ? 'Economia' : 'Aumento'}</span>
-          </div>
-        </div>
-
-        {/* Card Maior Categoria de Gastos */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-indigo-950/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold text-zinc-300">Categoria com Maior Volume de Gastos</span>
-            </div>
-            <p className="text-sm font-bold text-white flex items-center gap-2">
-              <span>{getCatBadgeInfo(topCategoryName).emoji}</span>
-              <span>{topCategoryName || "Nenhum lançamento"}</span>
-            </p>
-            <p className="text-[11px] text-zinc-400">
-              Soma acumulada de {topCategoryCount} {topCategoryCount === 1 ? 'despesa' : 'despesas'}: <strong className="text-purple-300 font-mono">{maskBRL(topCategoryAmount)}</strong>
-            </p>
-            {topSingleExpense && (
-              <p className="text-[10px] text-zinc-400 border-t border-zinc-800/60 pt-1">
-                Maior compra individual única: <strong className="text-white">{topSingleExpense.merchant}</strong> ({maskBRL(topSingleExpenseBRL)})
-              </p>
-            )}
-          </div>
-
-          <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex flex-col items-center justify-center flex-shrink-0">
-            <Award size={24} />
-            <span className="text-[10px] font-bold uppercase mt-1">Topo #1</span>
-          </div>
-        </div>
-      </div>
-
       {/* GRÁFICOS VISUAIS INTERATIVOS COM LEGENDAS LIMPAS (RECHARTS) */}
       {mounted && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {/* Gráfico 1: Distribuição de Gastos por Categoria (Rosca / Pie) */}
-          <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 space-y-4 hover:border-zinc-700 transition-all flex flex-col justify-between">
+          <div className="p-5 sm:p-6 rounded-[26px] border border-white/10 bg-[#18181b] space-y-4 transition-all flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <PieIcon className="w-4 h-4 text-purple-400" />
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <PieIcon className="w-4 h-4 text-[#b695f8]" />
                 Distribuição por Categoria
               </h3>
               <span className="text-[10px] text-zinc-500 font-mono uppercase">Valores em {activeCurrency}</span>
@@ -1442,11 +1491,11 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
           </div>
 
           {/* Gráfico 2: Evolução Histórica de Gastos (Consolidado / Empilhado / Separado) */}
-          <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 space-y-4 hover:border-zinc-700 transition-all flex flex-col justify-between">
+          <div className="p-5 sm:p-6 rounded-[26px] border border-white/10 bg-[#18181b] space-y-4 transition-all flex flex-col justify-between">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-purple-400" />
+                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-[#b695f8]" />
                   Evolução dos Gastos Mensais
                 </h3>
                 <p className="text-[11px] text-zinc-400">
@@ -1459,25 +1508,25 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
               </div>
 
               {/* Seletor de Modo de Visualização do Gráfico */}
-              <div className="flex items-center bg-zinc-950 p-0.5 rounded-xl border border-zinc-800 text-[11px] self-start sm:self-auto">
+              <div className="flex items-center bg-[#121214] p-0.5 rounded-full border border-white/10 text-[11px] self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setChartMode('total')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-3 py-1 rounded-full font-semibold transition-all ${
                     chartMode === 'total' 
-                      ? 'bg-purple-600 text-white shadow-sm' 
+                      ? 'bg-[#b695f8] text-[#1e1130]' 
                       : 'text-zinc-400 hover:text-white'
                   }`}
                   title="Ver o gasto total consolidado da casa somado em uma única barra"
                 >
-                  Total Consolidado
+                  Total
                 </button>
                 <button
                   type="button"
                   onClick={() => setChartMode('stacked')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-3 py-1 rounded-full font-semibold transition-all ${
                     chartMode === 'stacked' 
-                      ? 'bg-purple-600 text-white shadow-sm' 
+                      ? 'bg-[#b695f8] text-[#1e1130]' 
                       : 'text-zinc-400 hover:text-white'
                   }`}
                   title="Barras empilhadas onde a altura total representa o gasto completo do mês"
@@ -1487,9 +1536,9 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
                 <button
                   type="button"
                   onClick={() => setChartMode('split')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-3 py-1 rounded-full font-semibold transition-all ${
                     chartMode === 'split' 
-                      ? 'bg-purple-600 text-white shadow-sm' 
+                      ? 'bg-[#b695f8] text-[#1e1130]' 
                       : 'text-zinc-400 hover:text-white'
                   }`}
                   title="Comparar gastos individuais de Amanda e Gastão lado a lado"
@@ -1544,200 +1593,244 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
         </div>
       )}
 
-      {/* Categorias & Orçamento Resumo no Dashboard */}
-      <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Categorias & Orçamento Pessoal em Cards Bento + Drawer Lateral */}
+      <div className="p-5 sm:p-6 rounded-[26px] border border-white/10 bg-[#18181b] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <PieIcon className="w-4 h-4 text-indigo-400" />
-              Categorias & Orçamento Pessoal
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <PieIcon className="w-4 h-4 text-[#b695f8]" />
+              <span>Categorias & Orçamento Pessoal</span>
             </h3>
-            <p className="text-xs text-zinc-400">Clique em qualquer categoria para ver a lista detalhada de gastos abaixo.</p>
+            <p className="text-xs text-zinc-400">
+              Clique em uma categoria para abrir os lançamentos no painel lateral e recategorizar em 1 clique.
+            </p>
           </div>
-          <Link href="/personal-categories" className="text-xs text-indigo-400 hover:underline font-semibold">
-            Gerenciar Categorias & Emojis →
+          <Link
+            href="/personal-categories"
+            className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/10 px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors"
+          >
+            <span>Gerenciar Categorias & Metas</span>
+            <ArrowUpRight size={13} />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {categories.map((cat) => {
             const catName = lang === 'pt' ? cat.namePt : cat.nameEs;
             const isSelected = selectedCategoryId === cat.id;
 
-            const spentActive = filteredTransactions
-              .filter(t => t.type === 'expense' && matchesCategory(t.category, cat.namePt, cat.nameEs))
-              .reduce((acc, t) => acc + convertToActive(t.amount, t.currency), 0);
-
+            const catTxs = filteredTransactions.filter(
+              t => t.type === 'expense' && matchesCategory(t.category, cat.namePt, cat.nameEs)
+            );
+            const spentActive = catTxs.reduce(
+              (acc, t) => acc + convertToActive(t.amount, t.currency),
+              0
+            );
             const limitActive = convertToActive(cat.limit, 'BRL');
-            const pct = Math.min(Math.round((spentActive / (limitActive || 1)) * 100), 100);
+            const pct = limitActive > 0 ? Math.round((spentActive / limitActive) * 100) : 0;
+            const remaining = limitActive - spentActive;
+            const isOver = pct >= 100 && limitActive > 0;
+            const isWarn = !isOver && pct >= 75;
+            const barCls = isOver ? 'bg-[#b695f8]' : isWarn ? 'bg-amber-400' : 'bg-[#c8f560]';
 
             return (
-              <div 
-                key={cat.id} 
+              <div
+                key={cat.id}
                 onClick={() => setSelectedCategoryId(prev => prev === cat.id ? null : cat.id)}
-                className={`p-3.5 rounded-xl border space-y-2 cursor-pointer transition-all ${
-                  isSelected 
-                    ? 'bg-purple-950/30 border-purple-500 ring-2 ring-purple-500/50 shadow-lg shadow-purple-500/15' 
-                    : 'bg-zinc-950 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/80'
+                className={`group p-4 sm:p-5 rounded-[22px] border space-y-3 cursor-pointer transition-all hover:-translate-y-0.5 ${
+                  isSelected
+                    ? 'bg-white/[0.06] border-[#b695f8]'
+                    : 'bg-[#121214]/90 border-white/[0.08] hover:border-white/20'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-8 h-8 rounded-lg border flex items-center justify-center text-base ${cat.color}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 ${cat.color}`}>
                       {cat.emoji || "📂"}
                     </span>
-                    <div>
-                      <h4 className={`text-xs font-bold transition-colors ${isSelected ? 'text-purple-300' : 'text-white'}`}>{catName}</h4>
-                      <p className="text-[10px] text-zinc-400 font-mono">
-                        {valuesHidden 
-                          ? "••••••" 
-                          : `Gasto: ${formatMoney(spentActive)} / Meta: ${formatMoney(limitActive)}`}
+                    <div className="min-w-0">
+                      <h4 className="text-xs sm:text-sm font-semibold text-white truncate group-hover:text-[#b695f8] transition-colors">
+                        {catName}
+                      </h4>
+                      <p className="text-[11px] text-zinc-500">
+                        {catTxs.length} {catTxs.length === 1 ? 'despesa' : 'despesas'}
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold font-mono text-purple-300">{valuesHidden ? "••%" : `${pct}%`}</span>
+                  <span
+                    className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full tabular-nums ${
+                      isOver
+                        ? 'bg-[#b695f8]/15 text-[#d4c0fc]'
+                        : isWarn
+                        ? 'bg-amber-500/15 text-amber-300'
+                        : 'bg-[#c8f560]/12 text-[#c8f560]'
+                    }`}
+                  >
+                    {valuesHidden ? "••%" : `${pct}%`}
+                  </span>
                 </div>
 
-                <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full transition-all duration-500 ${pct >= 90 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-500' : 'bg-purple-500'}`} 
-                    style={{ width: `${pct}%` }} 
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-lg font-bold font-mono text-white tabular-nums">
+                    {valuesHidden ? "••••••" : formatMoney(spentActive)}
+                  </p>
+                  <p className="text-[11px] font-mono text-zinc-500 tabular-nums">
+                    meta {valuesHidden ? "•••" : formatMoney(limitActive)}
+                  </p>
+                </div>
+
+                <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden border border-white/5">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${barCls}`}
+                    style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                   />
                 </div>
 
-                <div className="flex items-center justify-between pt-0.5 text-[10px]">
-                  <span className={isSelected ? 'text-purple-300 font-bold' : 'text-zinc-500'}>
-                    {isSelected ? '✓ Filtrando gastos abaixo' : 'Toque para ver gastos'}
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className={isOver ? 'text-[#d4c0fc]' : 'text-zinc-500'}>
+                    {remaining >= 0
+                      ? `Restam ${valuesHidden ? "•••" : formatMoney(remaining)}`
+                      : `Passou ${valuesHidden ? "•••" : formatMoney(Math.abs(remaining))}`}
                   </span>
-                  {isSelected && (
-                    <span className="text-purple-400 text-[10px] font-bold underline">Fechar</span>
-                  )}
+                  <span className="text-zinc-500 group-hover:text-zinc-200 inline-flex items-center gap-0.5 font-sans">
+                    Detalhes <ArrowUpRight size={11} />
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Painel Expansível com Todos os Gastos da Categoria Clicada */}
+        {/* Slide-Over Drawer Bento dos Gastos da Categoria */}
         {selectedCatObj && (
-          <div className="mt-4 p-5 rounded-2xl border border-purple-500/40 bg-zinc-950 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
-              <div className="flex items-center gap-3">
-                <span className={`w-10 h-10 rounded-xl border flex items-center justify-center text-xl ${selectedCatObj.color}`}>
-                  {selectedCatObj.emoji || "📂"}
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-bold text-white">
-                      Gastos em {lang === 'pt' ? selectedCatObj.namePt : selectedCatObj.nameEs}
-                    </h4>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                      {selectedCategoryExpenses.length} {selectedCategoryExpenses.length === 1 ? 'lançamento' : 'lançamentos'}
-                    </span>
+          <div
+            className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
+            onClick={() => setSelectedCategoryId(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl h-full bg-[#121214] border-l border-white/10 shadow-2xl flex flex-col overflow-hidden"
+            >
+              <div className="p-5 border-b border-white/10 flex items-start justify-between gap-3 bg-[#18181b]/80">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className={`w-11 h-11 rounded-2xl border flex items-center justify-center text-xl shrink-0 ${selectedCatObj.color}`}>
+                    {selectedCatObj.emoji || "📂"}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-base font-bold text-white truncate">
+                        {lang === 'pt' ? selectedCatObj.namePt : selectedCatObj.nameEs}
+                      </h4>
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#b695f8]/15 text-[#d4c0fc] border border-[#b695f8]/25">
+                        {selectedCategoryExpenses.length} {selectedCategoryExpenses.length === 1 ? 'gasto' : 'gastos'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 font-mono mt-0.5 tabular-nums">
+                      Total: <strong className="text-white">{maskBRL(selectedCatSpentBRL)}</strong>
+                      {selectedCatSpentARS > 0 && !valuesHidden && (
+                        <span className="text-zinc-500 ml-1.5">($ {selectedCatSpentARS.toLocaleString('es-AR', { minimumFractionDigits: 0 })} ARS)</span>
+                      )}
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-400 font-mono mt-0.5">
-                    Total no período: <strong className="text-white font-bold">{maskBRL(selectedCatSpentBRL)}</strong>
-                    {selectedCatSpentARS > 0 && !valuesHidden && (
-                      <span className="text-zinc-500 ml-1.5">($ {selectedCatSpentARS.toLocaleString('es-AR', { minimumFractionDigits: 0 })} ARS)</span>
-                    )}
-                  </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId(null)}
+                  className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <X size={18} />
+                </button>
               </div>
 
-              <button
-                onClick={() => setSelectedCategoryId(null)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-semibold self-start sm:self-auto transition-all cursor-pointer"
-              >
-                <X size={14} />
-                <span>Fechar lista</span>
-              </button>
-            </div>
+              <div className="flex-1 overflow-y-auto p-5 space-y-3">
+                <div className="flex items-center justify-between text-xs text-zinc-400">
+                  <span>Lançamentos do período selecionado</span>
+                  <Link href="/personal-categories" className="text-[#b695f8] hover:underline font-medium">
+                    Editar metas & subcategorias →
+                  </Link>
+                </div>
 
-            {/* Tabela de Lançamentos da Categoria */}
-            {selectedCategoryExpenses.length === 0 ? (
-              <div className="p-6 text-center text-zinc-500 text-xs border border-dashed border-zinc-800 rounded-lg">
-                Nenhum gasto registrado nesta categoria no período selecionado.
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-lg border border-zinc-800/80 max-h-[420px] overflow-y-auto scroll-thin">
-                <table className="w-full text-left text-xs text-zinc-300">
-                  <thead className="bg-zinc-900/90 sticky top-0 text-zinc-400 uppercase font-semibold text-[10px] z-10">
-                    <tr>
-                      <th className="p-3">Data</th>
-                      <th className="p-3">Estabelecimento / Descrição</th>
-                      <th className="p-3">Familiar</th>
-                      <th className="p-3">Subcategoria</th>
-                      <th className="p-3 text-right">Valor Original</th>
-                      <th className="p-3 text-right">Valor em {activeCurrency}</th>
-                      <th className="p-3 text-center">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                {selectedCategoryExpenses.length === 0 ? (
+                  <div className="p-8 text-center text-zinc-500 text-xs border border-dashed border-white/10 rounded-2xl">
+                    Nenhum gasto registrado nesta categoria no período selecionado.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
                     {selectedCategoryExpenses.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-zinc-900/50 transition-colors">
-                        <td className="p-3 font-mono text-zinc-400 whitespace-nowrap">
-                          {tx.date ? new Date(tx.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
-                        </td>
-                        <td className="p-3 font-medium text-white">
-                          <div>{tx.merchant}</div>
-                          {tx.description && tx.description !== tx.merchant && (
-                            <div className="text-[10px] text-zinc-500 truncate max-w-xs">{tx.description}</div>
-                          )}
-                        </td>
-                        <td className="p-3">
-                          {tx.childTag ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                              {parentsList.includes(tx.childTag) ? '👤 ' : '👶 '}
-                              {tx.childTag}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-zinc-500">—</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-zinc-400">
-                          {tx.subcategory || 'Geral'}
-                        </td>
-                        <td className="p-3 text-right font-mono font-medium text-zinc-300 whitespace-nowrap">
-                          {maskOrig(tx.amount, tx.currency)}
-                        </td>
-                        <td className="p-3 text-right font-mono font-bold text-rose-400 whitespace-nowrap">
-                          {formatMoney(convertToActive(tx.amount, tx.currency))}
-                        </td>
-                        <td className="p-3 text-center whitespace-nowrap">
-                          <button
-                            onClick={() => setEditingTx(tx)}
-                            className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
-                            title="Editar lançamento"
+                      <div
+                        key={tx.id}
+                        className="rounded-2xl border border-white/[0.07] bg-[#18181b] p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[11px] font-mono text-zinc-500">
+                                {tx.date ? new Date(tx.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—'}
+                              </span>
+                              <p className="text-sm font-medium text-white truncate">{tx.merchant}</p>
+                              {tx.childTag && (
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/10">
+                                  {tx.childTag}
+                                </span>
+                              )}
+                            </div>
+                            {tx.description && tx.description !== tx.merchant && (
+                              <p className="text-[11px] text-zinc-500 truncate mt-0.5">{tx.description}</p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="text-right">
+                              <p className="text-sm font-bold font-mono text-white tabular-nums">
+                                {formatMoney(convertToActive(tx.amount, tx.currency))}
+                              </p>
+                              {tx.currency !== activeCurrency && (
+                                <p className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                                  {maskOrig(tx.amount, tx.currency)}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditModal(tx)}
+                              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                              title="Editar lançamento"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Troca rápida de categoria em 1 clique */}
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                          <span className="text-[11px] text-zinc-500 shrink-0">
+                            {tx.subcategory || 'Geral'}
+                          </span>
+                          <select
+                            value={selectedCatObj.namePt}
+                            onChange={(e) => handleQuickRecategorize(tx, e.target.value)}
+                            className="bg-[#121214] border border-white/10 rounded-xl px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:border-white/30"
                           >
-                            <Pencil size={13} />
-                          </button>
-                        </td>
-                      </tr>
+                            {categories.map((opt) => (
+                              <option key={opt.id} value={opt.namePt}>
+                                {opt.emoji || '📂'} {lang === 'pt' ? opt.namePt : opt.nameEs}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
                     ))}
-                  </tbody>
-                  <tfoot className="bg-zinc-900/95 sticky bottom-0 border-t-2 border-purple-500/40 text-white font-bold z-10 shadow-md">
-                    <tr>
-                      <td colSpan={4} className="p-3 text-right uppercase tracking-wider text-[10px] text-zinc-300">
-                        Total da Categoria ({selectedCategoryExpenses.length} lançamentos):
-                      </td>
-                      <td className="p-3 text-right font-mono text-xs text-zinc-400 whitespace-nowrap">
-                        {selectedCatSpentARS > 0 && !valuesHidden ? `$ ${selectedCatSpentARS.toLocaleString('es-AR', { maximumFractionDigits: 0 })} ARS` : '—'}
-                      </td>
-                      <td className="p-3 text-right font-mono text-rose-400 text-sm whitespace-nowrap">
-                        {maskBRL(selectedCatSpentBRL)}
-                      </td>
-                      <td className="p-3"></td>
-                    </tr>
-                  </tfoot>
-                </table>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         )}
       </div>
 
-      {/* Lista de Transações Recentes Pessoais (Com Botão de Edição) */}
-      <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 space-y-4">
+      {/* Lista de Transações Recentes Pessoais */}
+      <div className="p-5 sm:p-6 rounded-[26px] border border-white/10 bg-[#18181b] space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1762,13 +1855,13 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Seletor de Membro */}
-            <div className="flex items-center bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-xs font-semibold overflow-x-auto">
+            <div className="flex items-center bg-[#121214] p-1 rounded-full border border-white/10 text-xs font-medium overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setSelectedMember('all')}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-3 py-1 rounded-full transition-all whitespace-nowrap ${
                   selectedMember === 'all'
-                    ? 'bg-purple-600 text-white shadow'
+                    ? 'bg-[#b695f8] text-[#1e1130] font-semibold'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
@@ -1777,46 +1870,46 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
               <button
                 type="button"
                 onClick={() => setSelectedMember('Amanda')}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-3 py-1 rounded-full transition-all whitespace-nowrap ${
                   selectedMember === 'Amanda'
-                    ? 'bg-pink-600 text-white shadow'
+                    ? 'bg-pink-500/20 text-pink-200 border border-pink-400/30 font-semibold'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                👩 Amanda
+                Amanda
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMember('Gastão')}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-3 py-1 rounded-full transition-all whitespace-nowrap ${
                   selectedMember === 'Gastão'
-                    ? 'bg-indigo-600 text-white shadow'
+                    ? 'bg-[#c8f560] text-[#18240c] font-semibold'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                👨 Gastão
+                Gastão
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMember('Filhos')}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-3 py-1 rounded-full transition-all whitespace-nowrap ${
                   selectedMember === 'Filhos' || selectedMember === 'Misericordia'
-                    ? 'bg-amber-600 text-white shadow'
+                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30 font-semibold'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                🎒 Filhos & Colégio
+                Filhos &amp; Colégio
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMember('Casa')}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-3 py-1 rounded-full transition-all whitespace-nowrap ${
                   selectedMember === 'Casa' || selectedMember === 'Compartilhado'
-                    ? 'bg-emerald-600 text-white shadow'
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-semibold'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                🏠 Casa & Compartilhado
+                Casa &amp; Compartilhado
               </button>
             </div>
 
@@ -1824,10 +1917,10 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
             <button
               type="button"
               onClick={() => setHideInternalTransfers(prev => !prev)}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-full border text-xs font-medium transition-all flex items-center gap-1.5 ${
                 hideInternalTransfers
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                  : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200'
+                  ? 'bg-[#c8f560]/12 text-[#c8f560] border-[#c8f560]/30'
+                  : 'bg-[#121214] text-zinc-400 border-white/10 hover:text-zinc-200'
               }`}
               title="Evita inflar os gastos reais com transferências de dinheiro entre Gastão e Amanda"
             >
@@ -1844,7 +1937,7 @@ Digite o valor desejado (ou digite 'auto' para usar o Dólar Blue ao vivo da int
                 setChildTag(currentUser?.role || '');
                 setShowManualModal(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow transition-all ml-auto sm:ml-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c8f560] hover:bg-[#d8fa82] text-[#18240c] font-semibold text-xs transition-all ml-auto sm:ml-0"
             >
               <Plus size={14} />
               <span>Novo Gasto</span>
